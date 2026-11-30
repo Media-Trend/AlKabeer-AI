@@ -1,0 +1,14 @@
+{
+  "scripts": [
+    "akmask.js",
+    "aklang.js",
+    "aktools.js",
+    "aksite.js",
+    "aktasks.js",
+    "akdev.js",
+    "akheroname.js",
+    "akcalm.js",
+    "ak-plus.js"
+  ],
+  "expected_sha256": "52b9a20f58f9b50b09d1beecc90b3671fbd20d688e8ce457a3d4d4ce5fb94e99"
+}
