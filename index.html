@@ -340,7 +340,6 @@ async function memLearn(userText,reply){
 function memCss(){var s=document.createElement("style");s.textContent="#akm{position:fixed;left:10px;bottom:calc(172px + env(safe-area-inset-bottom,0px));z-index:99998;width:42px;height:42px;border-radius:50%;border:1px solid #3a3026;background:#221c16;color:#fff;font-size:20px;cursor:pointer;opacity:.9}#akmd{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}#akmd.on{display:flex}#akmd .b{width:min(94vw,440px);max-height:86vh;overflow:auto;background:#15110d;color:#f5ede0;border:1px solid #3a3026;border-radius:22px;padding:20px;font-family:inherit;direction:rtl}#akmd h2{font-size:20px;margin:0 0 6px}#akmd p{font-size:13px;color:#b5a594;margin:6px 0}#akmd ul{list-style:none;margin:12px 0;padding:0}#akmd li{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #3a3026;border-radius:12px;margin-bottom:8px;font-size:15px}#akmd li span{flex:1}#akmd li button{flex:none;width:30px;height:30px;padding:0;border-radius:50%;font-size:16px}#akmd input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #3a3026;border-radius:12px;background:#09090b;color:#f5ede0;font-size:16px}#akmd .r{display:flex;gap:8px;margin-top:14px}#akmd button{flex:1;padding:11px;border-radius:12px;border:1px solid #3a3026;background:#221c16;color:#fff;font-size:16px;font-weight:700;cursor:pointer}#akmd button.p{background:#e07b39;border-color:#e07b39;color:#1a0f08}";document.head.appendChild(s)}
 function memUI(){
   memCss();
-  var b=document.createElement("button");b.id="akm";b.type="button";b.title="ذاكرة الكبير";b.setAttribute("aria-label","ذاكرة الكبير");b.textContent="🧠";document.body.appendChild(b);
   var d=document.createElement("div");d.id="akmd";
   d.innerHTML='<div class="b" role="dialog" aria-label="ذاكرة الكبير"><h2>🧠 ذاكرة الكبير</h2><p>الكبير بيفتكر الحاجات اللي بتقولها عن نفسك عشان يكلمك بشكل أقرب. تقدر تمسح أي حاجة أو تضيف بنفسك.</p><ul id="akml"></ul><input id="akmi" type="text" maxlength="160" placeholder="ضيف حاجة تحب الكبير يفتكرها" autocomplete="off"><div class="r"><button id="akmx">مسح الكل</button><button id="akma" class="p">إضافة</button><button id="akmc">إغلاق</button></div></div>';
   document.body.appendChild(d);
@@ -350,7 +349,15 @@ function memUI(){
     l.innerHTML=m.length?m.map(function(x,i){return '<li><span>'+esc(x.t)+'</span><button type="button" data-i="'+i+'" aria-label="مسح">×</button></li>'}).join(""):'<li><span>لسه مفيش حاجة محفوظة. قول للكبير حاجة عن نفسك وهيفتكرها.</span></li>';
   }
   window.addEventListener("ak-mem",render);
-  b.onclick=function(){render();d.classList.add("on")};
+  function openMem(){render();d.classList.add("on")}
+  window.akOpenMem=openMem;
+  /* زر الذاكرة في الإعدادات (جنب زر المفاتيح) */
+  var mb=false;new MutationObserver(function(){if(mb)return;mb=true;requestAnimationFrame(function(){mb=false;
+    var k=document.getElementById("akk2");if(!k||document.getElementById("akm2"))return;
+    var x=document.createElement("button");x.id="akm2";x.type="button";x.textContent="🧠 ذاكرة الكبير (شوف واحذف اللي فاكره عنك)";
+    x.style.cssText="display:block;margin:6px 0;padding:8px 14px;border-radius:12px;border:1px solid #e07b39;background:transparent;color:#e07b39;font:inherit;font-weight:700;cursor:pointer";
+    x.onclick=openMem;k.parentNode.insertBefore(x,k.nextSibling);
+  })}).observe(document.documentElement,{childList:true,subtree:true});
   document.getElementById("akmc").onclick=function(){d.classList.remove("on")};
   d.addEventListener("click",function(e){
     if(e.target===d){d.classList.remove("on");return}
@@ -362,6 +369,32 @@ function memUI(){
   document.getElementById("akmi").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();add()}});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",memUI);else memUI();
+
+/* ===== زر تنزيل الصور المولّدة في المحادثة ===== */
+function akDlCss(){var st=document.createElement("style");st.textContent=".akdl{position:absolute;top:8px;left:8px;z-index:5;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:0;background:rgba(20,14,8,.78);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(4px)}.akdl:active{transform:scale(.96)}";document.head.appendChild(st)}
+async function akDlImg(src){
+  var name="AlKabeer_"+Date.now()+".png",url=src,tmp=null;
+  try{if(!/^data:|^blob:/.test(src)){var r=await fetch(src);var bl=await r.blob();tmp=URL.createObjectURL(bl);url=tmp}}catch(e){}
+  var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  if(tmp)setTimeout(function(){URL.revokeObjectURL(tmp)},4000);
+}
+function akDlScan(){
+  var imgs=document.querySelectorAll("main img, #root img");
+  for(var i=0;i<imgs.length;i++){
+    var im=imgs[i];if(im.dataset.akdl)continue;
+    if(im.closest("aside,button,header,nav,a"))continue;
+    var src=im.currentSrc||im.src||"";if(!/^data:image\/|^blob:|pollinations|horde|stablehorde/.test(src))continue;
+    if(!(im.naturalWidth>=200||im.width>=200)){if(!im.complete){im.dataset.akdl="w";im.addEventListener("load",akDlScan,{once:true});delete im.dataset.akdl}continue}
+    var p=im.parentElement;if(!p)continue;
+    im.dataset.akdl="1";
+    if(getComputedStyle(p).position==="static")p.style.position="relative";
+    var b=document.createElement("button");b.type="button";b.className="akdl";b.setAttribute("aria-label","تنزيل الصورة");b.textContent="⬇ تنزيل الصورة";
+    b.onclick=function(e){e.preventDefault();e.stopPropagation();akDlImg(this.parentElement.querySelector("img").currentSrc||this.parentElement.querySelector("img").src)};
+    b.style.top=(im.offsetTop+8)+"px";b.style.left=(im.offsetLeft+8)+"px";
+    p.appendChild(b);
+  }
+}
+(function(){akDlCss();var t=null;new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;try{akDlScan()}catch(e){}},300)}).observe(document.documentElement,{childList:true,subtree:true})})();
 
 /* ===== واجهة المفاتيح ===== */
 function css(){var s=document.createElement("style");s.textContent="#akk{position:fixed;left:10px;bottom:calc(120px + env(safe-area-inset-bottom,0px));z-index:99998;width:42px;height:42px;border-radius:50%;border:1px solid #3a3026;background:#221c16;color:#fff;font-size:20px;cursor:pointer;opacity:.9}#akd{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}#akd.on{display:flex}#akd .b{width:min(94vw,440px);background:#15110d;color:#f5ede0;border:1px solid #3a3026;border-radius:22px;padding:20px;font-family:inherit;direction:rtl}#akd h2{font-size:20px;margin:0 0 6px}#akd label{display:block;margin:14px 0 4px;font-weight:700;font-size:15px}#akd input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #3a3026;border-radius:12px;background:#09090b;color:#f5ede0;font-size:16px;direction:ltr;text-align:left}#akd p{font-size:13px;color:#b5a594;margin:6px 0 0}#akd .r{display:flex;gap:8px;margin-top:18px}#akd button{flex:1;padding:11px;border-radius:12px;border:1px solid #3a3026;background:#221c16;color:#fff;font-size:16px;font-weight:700;cursor:pointer}#akd button.p{background:#e07b39;border-color:#e07b39;color:#1a0f08}";document.head.appendChild(s)}
