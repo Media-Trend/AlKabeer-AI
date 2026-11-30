@@ -1470,21 +1470,127 @@ function dl(blob,name){
   a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(u)},5000);
 }
-function msgToPdf(btn){
-  var host=btn.parentElement,text='';
+function msgText(btn){
+  var host=btn.parentElement;
   for(var i=0;i<10&&host;i++){
     var d=host.querySelector('div.whitespace-pre-wrap');
     if(d){
       var t=(d.innerText||'').split('\n').filter(function(l){
         return l.trim()&&!/ينتج عنه أخطاء|هو نموذج ذكاء اصطناعي/.test(l);
       }).join('\n').trim();
-      if(t.length>0){text=t;break}
+      if(t.length>0)return t;
     }
     host=host.parentElement;
   }
+  return '';
+}
+function msgToPdf(btn){
+  var text=msgText(btn);
   if(!text)return;
   var blob=buildPdf('AlKabeer AI',text);
   dl(blob,'AlKabeer_'+Date.now()+'.pdf');
+}
+
+/* ---------- Word / Excel export (real OOXML, stored zip) ---------- */
+var _crcT=null;
+function crc32(bytes){
+  if(!_crcT){_crcT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;_crcT[n]=c>>>0}}
+  var c=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++)c=_crcT[(c^bytes[i])&255]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function buildZip(files){
+  var chunks=[],central=[],off=0;
+  function u16(v){return [v&255,(v>>8)&255]}
+  function u32(v){return [v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255]}
+  var enc=new TextEncoder();
+  files.forEach(function(f){
+    var name=enc.encode(f.name),data=(typeof f.data==='string')?enc.encode(f.data):f.data;
+    var crc=crc32(data),sz=data.length;
+    var lh=[80,75,3,4].concat(u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(sz),u32(sz),u16(name.length),u16(0));
+    chunks.push(new Uint8Array(lh),name,data);
+    var ch=[80,75,1,2].concat(u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(sz),u32(sz),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off));
+    central.push(new Uint8Array(ch),name);
+    off+=lh.length+name.length+sz;
+  });
+  var cdSize=0;central.forEach(function(c){cdSize+=c.length});
+  var end=[80,75,5,6,0,0,0,0].concat(u16(files.length),u16(files.length),u32(cdSize),u32(off),u16(0));
+  return new Blob(chunks.concat(central,[new Uint8Array(end)]));
+}
+function xmlEsc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function docxBlob(title,text){
+  var paras=text.split('\n').map(function(l){
+    return '<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">'+xmlEsc(l)+'</w:t></w:r></w:p>';
+  }).join('');
+  var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+    +'<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/><w:rtl/></w:rPr><w:t>'+xmlEsc(title)+'</w:t></w:r></w:p>'
+    +paras+'<w:sectPr/></w:body></w:document>';
+  var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    +'<Default Extension="xml" ContentType="application/xml"/>'
+    +'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+    +'</Types>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+    +'</Relationships>';
+  return buildZip([{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'word/document.xml',data:doc}]);
+}
+function xlsxBlob(text){
+  var lines=text.split('\n');
+  var rows=[];
+  var table=lines.filter(function(l){return /^\s*\|/.test(l)});
+  if(table.length>=2){
+    table.forEach(function(l){
+      if(/^\s*\|[\s:\-|]+\|\s*$/.test(l))return;
+      var cells=l.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(function(c){return c.trim()});
+      rows.push(cells);
+    });
+  }else{
+    lines.forEach(function(l){rows.push([l])});
+  }
+  function col(n){var s='';n++;while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-1-m)/26}return s}
+  var xmlRows=rows.map(function(r,ri){
+    var cells=r.map(function(c,ci){
+      return '<c r="'+col(ci)+(ri+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(c)+'</t></is></c>';
+    }).join('');
+    return '<row r="'+(ri+1)+'">'+cells+'</row>';
+  }).join('');
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews>'
+    +'<sheetData>'+xmlRows+'</sheetData></worksheet>';
+  var wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    +'<sheets><sheet name="AlKabeer" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    +'</Relationships>';
+  var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    +'<Default Extension="xml" ContentType="application/xml"/>'
+    +'<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    +'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    +'</Types>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    +'</Relationships>';
+  return buildZip([{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'xl/workbook.xml',data:wb},{name:'xl/_rels/workbook.xml.rels',data:wbRels},{name:'xl/worksheets/sheet1.xml',data:sheet}]);
+}
+function msgToDocx(btn){
+  var text=msgText(btn);
+  if(!text)return;
+  dl(docxBlob('AlKabeer AI',text),'AlKabeer_'+Date.now()+'.docx');
+}
+function msgToXlsx(btn){
+  var text=msgText(btn);
+  if(!text)return;
+  dl(xlsxBlob(text),'AlKabeer_'+Date.now()+'.xlsx');
 }
 
 /* ---------- toast ---------- */
@@ -1641,14 +1747,22 @@ function injectButtons(){
     }
     if(hasCopy&&hasLike){
       parent.dataset.akpdfDone='1';
-      var pb=document.createElement('button');
-      pb.type='button';pb.textContent='PDF';
-      pb.title=T('حفظ الرد كملف PDF','Save reply as PDF');
-      pb.setAttribute('aria-label',T('حفظ الرد كملف PDF','Save reply as PDF'));
-      pb.style.cssText='font:700 10px system-ui;color:#8c7a69;background:none;border:0;cursor:pointer;padding:4px 2px';
-      pb.onmouseenter=function(){pb.style.color='#c2871e'};
-      pb.onmouseleave=function(){pb.style.color='#8c7a69'};
-      pb.onclick=function(){msgToPdf(pb)};
+      function mkExpBtn(label,titleAr,titleEn,fn){
+        var x=document.createElement('button');
+        x.type='button';x.textContent=label;
+        x.title=T(titleAr,titleEn);
+        x.setAttribute('aria-label',T(titleAr,titleEn));
+        x.style.cssText='font:700 10px system-ui;color:#8c7a69;background:none;border:0;cursor:pointer;padding:4px 2px';
+        x.onmouseenter=function(){x.style.color='#c2871e'};
+        x.onmouseleave=function(){x.style.color='#8c7a69'};
+        x.onclick=function(){fn(x)};
+        return x;
+      }
+      var pb=mkExpBtn('PDF','حفظ الرد كملف PDF','Save reply as PDF',msgToPdf);
+      var wb2=mkExpBtn('Word','حفظ الرد كملف Word','Save reply as Word',msgToDocx);
+      var xb=mkExpBtn('Excel','حفظ الرد كملف Excel','Save reply as Excel',msgToXlsx);
+      parent.insertBefore(xb,parent.firstChild);
+      parent.insertBefore(wb2,parent.firstChild);
       parent.insertBefore(pb,parent.firstChild);
       row.dataset.akpdf='1';
     }
