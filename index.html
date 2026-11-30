@@ -1828,6 +1828,95 @@ function compress(file){return new Promise(function(res,rej){
     c.toBlob(function(b){if(!b)return rej();var fr=new FileReader();fr.onload=function(){b.arrayBuffer().then(function(ab){res({url:fr.result,data:new Uint8Array(ab)})})};fr.readAsDataURL(b)},"image/jpeg",0.78)};
   im.onerror=function(){URL.revokeObjectURL(url);rej()};im.src=url})}
 
+/* ===== نشر الموقع على GitHub بتاع المستخدم (device flow) ===== */
+var GH_API="https://api.github.com",PX="https://alkabeer.pages.dev/api/gh/";
+function b64(u8){var s="",i,n=u8.length;for(i=0;i<n;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function slug(s){var x=String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");if(x.length<3)x="my-site";return x.slice(0,30)}
+function rnd(){return Math.random().toString(36).slice(2,6)}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+window.akSitePublish=function(c){
+  var token=null,login="",repo="",stop=false,S=c.S;
+  function btn(label,href,fn){var a=document.createElement("a");a.textContent=label;a.href=href||"#";if(href){a.target="_blank";a.rel="noopener"}a.style.cssText="display:inline-block;margin:6px 0 0 8px;padding:9px 16px;border-radius:999px;background:#b55224;color:#fff;text-decoration:none;font-size:14px;cursor:pointer";if(fn)a.onclick=function(e){if(!href)e.preventDefault();fn(a)};return a}
+  function fail(){token=null;stop=true;c.say("مقدرتش أكمل النشر دلوقتي. 🙏 مفيش حاجة اتبوّظت ولا اتنشرت غلط.\n1) نزّل الموقع كملف\n2) جرّب تاني");c.setOpts([["1","1) نزّل الملف"],["2","2) جرّب تاني"]]);c.wait(function(t){if(t==="1"){c.download();return}if(t==="2"){window.akSitePublish(c);return}})}
+  function api(method,path,body){
+    return fetch(GH_API+path,{method:method,headers:{"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined}).then(function(r){return r.text().then(function(t){var j={};try{j=JSON.parse(t)}catch(e){}return{s:r.status,j:j}})})
+  }
+  function step1(){
+    c.say("هنعمل رابط للموقع على حسابك إنت في GitHub (مجاني). الموقع بيتحط عندك إنت، مش عندنا، وإنت اللي بتتحكم فيه.\n\nعندك حساب GitHub؟\n1) أيوه عندي\n2) لأ، أعمل واحد");
+    c.setOpts([["1","1) أيوه عندي"],["2","2) لأ، أعمل واحد"]]);
+    c.wait(function(t){if(t==="1")return device();if(t==="2")return signup();c.say("اختار 1 أو 2.")})
+  }
+  function signup(){
+    var n=document.createElement("div");n.appendChild(document.createTextNode("تمام، عمل الحساب سهل ومجاني (دقيقتين):\n1) افتح صفحة التسجيل من الزرار\n2) اكتب إيميلك وباسورد من اختيارك وخلّي اسم المستخدم أي اسم يعجبك\n3) GitHub هيبعتلك كود على الإيميل، اكتبه عندهم\n4) ارجع هنا واضغط \"عملت الحساب\"\n\nمهم: الإيميل والباسورد بتكتبهم في موقع GitHub بس، ماتكتبهمش هنا أبدًا."));n.appendChild(document.createElement("br"));n.appendChild(btn("افتح صفحة التسجيل","https://github.com/signup"));n.style.whiteSpace="pre-wrap";c.node(n);
+    c.setOpts([["1","عملت الحساب"],["2","رجوع"]]);
+    c.wait(function(t){if(t==="1")return device();if(t==="2")return c.back();c.say("اختار من الأزرار اللي تحت.")})
+  }
+  function device(){
+    c.say("ثواني وأجهزلك كود الربط...");c.setOpts([]);
+    fetch(PX+"code",{method:"POST"}).then(function(r){return r.json()}).then(function(d){
+      if(!d||!d.user_code||!d.device_code)throw 0;
+      var n=document.createElement("div");n.style.whiteSpace="pre-wrap";n.appendChild(document.createTextNode("خطوة الربط (بتاخد نص دقيقة):\n1) اضغط \"افتح GitHub\"\n2) سجّل دخول لو طلب منك، واكتب الكود ده:\n"));
+      var code=document.createElement("div");code.textContent=d.user_code;code.style.cssText="direction:ltr;font-size:30px;font-weight:800;letter-spacing:3px;margin:8px 0;text-align:center";n.appendChild(code);
+      n.appendChild(document.createTextNode("3) اضغط Authorize وارجع هنا، وأنا هكمّل لوحدي.\n"));n.appendChild(btn("افتح GitHub",d.verification_uri||"https://github.com/login/device"));n.appendChild(btn("نسخ الكود","",function(a){try{navigator.clipboard.writeText(d.user_code);a.textContent="اتنسخ ✓"}catch(e){}}));c.node(n);
+      c.setOpts([["x","إلغاء"]]);c.wait(function(t){if(t==="x"){stop=true;token=null;c.say("تمام، لغيت. تقدر تنزّل الموقع كملف.");c.setOpts([["1","1) نزّل الملف"]]);S.step="out"}});
+      poll(d.device_code,(d.interval||5)*1000,Date.now()+(d.expires_in||900)*1000)
+    }).catch(function(){fail()})
+  }
+  function poll(dc,iv,end){
+    if(stop)return;
+    if(Date.now()>end){c.say("الكود انتهت صلاحيته. هجيبلك كود جديد.");return device()}
+    sleep(iv).then(function(){if(stop)return;return fetch(PX+"token",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({device_code:dc})}).then(function(r){return r.json()}).then(function(j){
+      if(stop)return;
+      if(j&&j.access_token){token=j.access_token;return who()}
+      var e=j&&j.error;
+      if(e==="authorization_pending")return poll(dc,iv,end);
+      if(e==="slow_down")return poll(dc,iv+5000,end);
+      if(e==="expired_token"){c.say("الكود انتهت صلاحيته. هجيبلك كود جديد.");return device()}
+      if(e==="access_denied"){stop=true;c.say("واضح إنك رفضت الربط، ومفيش مشكلة. مفيش حاجة اتعملت.\n1) نزّل الموقع كملف");c.setOpts([["1","1) نزّل الملف"]]);S.step="out";return}
+      fail()
+    })}).catch(function(){if(!stop)poll(dc,iv,end)})
+  }
+  function who(){
+    api("GET","/user").then(function(r){
+      if(r.s!==200||!r.j.login)throw 0;login=r.j.login;
+      repo=slug(S.name)+"-"+rnd();
+      c.say("اتربطنا بحساب GitHub: @"+login+" ✅\n\nجاهز أنشر؟ هعمل مستودع عام (public) اسمه \""+repo+"\" على حسابك وأفعّل عليه GitHub Pages، وأحط فيه الصفحة"+(S.photos.length?" والصور":"")+" وبس.\n\n1) انشر دلوقتي\n2) لأ، مش دلوقتي");
+      c.setOpts([["1","1) انشر دلوقتي"],["2","2) لأ"]]);
+      c.wait(function(t){if(t==="1")return publish();if(t==="2"){token=null;stop=true;c.say("تمام، مفيش حاجة اتنشرت وفكّيت الربط.\n1) نزّل الملف");c.setOpts([["1","1) نزّل الملف"]]);S.step="out";return}c.say("اختار 1 أو 2.")})
+    }).catch(function(){fail()})
+  }
+  function publish(){
+    c.setOpts([]);c.say("بنشر... ممكن ياخد حوالي دقيقة. 🚀");
+    var files=c.makeFiles();
+    api("POST","/user/repos",{name:repo,description:"Site made with AlKabeer AI",homepage:"",private:false,auto_init:true,has_issues:false,has_wiki:false}).then(function(r){
+      if(r.s===422){repo=repo+"-"+rnd();return api("POST","/user/repos",{name:repo,private:false,auto_init:true,has_issues:false,has_wiki:false})}return r
+    }).then(function(r){
+      if(r.s!==201)throw 0;
+      var p=Promise.resolve();
+      files.forEach(function(f){p=p.then(function(){return api("PUT","/repos/"+login+"/"+repo+"/contents/"+f.path,{message:"Add "+f.path,content:b64(f.data)}).then(function(x){if(x.s!==201&&x.s!==200)throw 0})})});
+      return p
+    }).then(function(){return api("POST","/repos/"+login+"/"+repo+"/pages",{source:{branch:"main",path:"/"}})}).then(function(r){
+      if(r.s!==201&&r.s!==409)throw 0;
+      var url="https://"+login.toLowerCase()+".github.io/"+repo+"/";
+      return waitLive(url,0)
+    }).then(function(url){
+      token=null;stop=true;
+      var n=document.createElement("div");n.style.whiteSpace="pre-wrap";n.appendChild(document.createTextNode("الموقع اتنشر على حسابك! 🎉\n"));n.appendChild(btn("افتح موقعك",url));n.appendChild(document.createElement("br"));var u=document.createElement("div");u.textContent=url;u.style.cssText="direction:ltr;margin-top:8px;font-size:14px;word-break:break-all";n.appendChild(u);n.appendChild(document.createTextNode("\nلو الرابط لسه بيظهر صفحة غلط، استنى دقيقة وحدّث، GitHub بياخد وقت يجهّزه.\nالموقع والمستودع على حسابك إنت وتقدر تعدّل أو تمسح منه أي وقت. أنا فكّيت الربط ومعيش أي صلاحية دلوقتي."));c.node(n);
+      c.setOpts([["1","1) أعمل تعديل وأنشره تاني"],["2","2) خلصت"]]);S.step="pub";
+      c.wait(function(t){if(t==="1"){S.step="review";c.back("review");return}if(t==="2"){c.say("تمام يا كبير، مبروك على موقعك! 💪");c.setOpts([])}})
+    }).catch(function(){fail()})
+  }
+  function waitLive(url,i){
+    return sleep(i===0?4000:6000).then(function(){return api("GET","/repos/"+login+"/"+repo+"/pages")}).then(function(r){
+      var st=r.j&&r.j.status;
+      if(r.s===200&&r.j.html_url)url=r.j.html_url;
+      if((st==="built")||i>=12)return url;
+      return waitLive(url,i+1)
+    })
+  }
+  step1();
+};
+
 var S=null,root=null,box=null,optsEl=null,inp=null,sendB=null,attB=null,fileIn=null;
 function fresh(){return{step:"start",name:"",kind:5,phone:"",services:[],photos:[],tag:"",place:"",edit:null}}
 function css(){if(document.getElementById("aks-css"))return;var s=document.createElement("style");s.id="aks-css";s.textContent="#aks{position:fixed;inset:0;z-index:99995;display:none;flex-direction:column;direction:rtl;background:#f6efe2;color:#231810;font-family:inherit}#aks.on{display:flex}html.dark #aks{background:#09090b;color:#f5ede0}#aks .h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(128,110,90,.25);font-weight:700;font-size:16px}#aks .h b{flex:1}#aks .x{border:0;background:rgba(128,110,90,.18);color:inherit;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}#aks .m{flex:1;overflow-y:auto;padding:16px max(14px,calc((100vw - 640px)/2));display:flex;flex-direction:column;gap:10px}#aks .b{max-width:88%;padding:10px 14px;border-radius:18px;line-height:1.9;font-size:15px;white-space:pre-wrap;word-break:break-word}#aks .b.k{align-self:flex-start;background:#efe5d3;border-bottom-right-radius:6px}html.dark #aks .b.k{background:#1f1e1c}#aks .b.u{align-self:flex-end;background:#b55224;color:#fff;border-bottom-left-radius:6px}#aks .pv{align-self:stretch;max-width:100%;padding:0;background:transparent}#aks iframe{width:100%;height:440px;border:1px solid rgba(128,110,90,.35);border-radius:16px;background:#171310}#aks .o{display:flex;flex-wrap:wrap;gap:8px;padding:8px max(14px,calc((100vw - 640px)/2)) 0}#aks .o button{border:1px solid rgba(181,82,36,.5);background:transparent;color:inherit;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer}#aks .o button:active{background:rgba(181,82,36,.18)}#aks .f{display:flex;gap:8px;align-items:center;padding:10px max(14px,calc((100vw - 640px)/2)) 14px}#aks .f input[type=text]{flex:1;min-width:0;border:1px solid rgba(128,110,90,.4);background:rgba(255,255,255,.6);color:inherit;border-radius:999px;padding:11px 16px;font:inherit;font-size:15px;outline:0}html.dark #aks .f input[type=text]{background:#1f1e1c}#aks .f button{border:0;border-radius:50%;width:42px;height:42px;background:#b55224;color:#fff;font-size:18px;cursor:pointer;flex:0 0 42px}#aks .f button.at{background:rgba(128,110,90,.25);color:inherit;display:none}#aks .th{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#aks .th img{width:54px;height:54px;object-fit:cover;border-radius:10px}";document.head.appendChild(s)}
@@ -1885,8 +1974,8 @@ function download(){
   S.step="done";say("تحب تعمل حاجة تانية؟\n1) أعدّل في الموقع\n2) أنشره على رابط\n3) خلصت");setOpts([["1","1) أعدّل"],["2","2) رابط"],["3","3) خلصت"]]);
 }
 function link(){
-  if(typeof window.akSitePublish==="function"){S.step="pub";window.akSitePublish({S:S,say:say,setOpts:setOpts,genSite:genSite,makeFiles:function(){var f=[{path:"index.html",data:utf8(genSite(S,false))}];S.photos.forEach(function(p,i){f.push({path:"images/photo"+(i+1)+".jpg",data:p.data})});return f},back:askOut,wait:function(h){S.pubHandler=h;S.step="pubin"}});return}
-  say("النشر على رابط لسه بيتجهز. 🙏 دلوقتي نزّل الموقع كملف، وتقدر ترفعه على أي استضافة مجانية بعدين.\n1) نزّل الملف");setOpts([["1","1) نزّل الملف"]]);S.step="out";S.fallback=1;
+  if(typeof window.akSitePublish==="function"){S.step="pub";window.akSitePublish({S:S,say:say,setOpts:setOpts,genSite:genSite,node:function(n){var d=document.createElement("div");d.className="b k";d.appendChild(n);box.appendChild(d);box.scrollTop=box.scrollHeight},back:function(w){if(w==="review"){S.edit=null;preview()}else askOut()},makeFiles:function(){var f=[{path:"index.html",data:utf8(genSite(S,false))}];S.photos.forEach(function(p,i){f.push({path:"images/photo"+(i+1)+".jpg",data:p.data})});return f},download:download,wait:function(h){S.pubHandler=h;S.step="pubin"}});return}
+  say("النشر على رابط لسه بيتجهز. 🙏 دلوقتي نزّل الموقع كملف، وتقدر ترفعه على أي استضافة مجانية بعدين.\n1) نزّل الملف");setOpts([["1","1) نزّل الملف"]]);S.step="out";
 }
 function user(t,label){
   if(!S)return;t=digits(String(t)).length&&/^[0-9]+$/.test(digits(String(t)).trim())&&String(t).trim().length<3?digits(String(t)).trim():String(t).trim();
@@ -1912,7 +2001,7 @@ function user(t,label){
   case"e_phone":var q=normPhone(t);if(!q){say("الرقم شكله مش مظبوط. جرّب: 01012345678");return}S.phone=q;return preview();
   case"e_svc":var sv=parseSv(t);if(!sv.length){say("اكتب خدمة واحدة على الأقل.");return}S.services=sv;return preview();
   case"e_tag":S.tag=t.slice(0,90);return preview();
-  case"out":if(S.fallback){if(n==="1")return download();return}if(n==="1")return download();if(n==="2")return link();say("اختار 1 أو 2.");return;
+  case"out":if(n==="1")return download();if(n==="2")return link();say("اختار 1 أو 2.");return;
   case"done":if(n==="1")return preview();if(n==="2")return link();if(n==="3"){say("تمام يا كبير، بالتوفيق في شغلك! 💪");setOpts([]);return}say("اختار رقم من 1 لـ 3.");return;
   case"pubin":case"pub":if(S.pubHandler)return S.pubHandler(t);return;
   }
