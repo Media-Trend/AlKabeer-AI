@@ -218,7 +218,7 @@
     b.id='ak-lang-btn';b.type='button';
     b.setAttribute('aria-label','Language / اللغة');
     b.textContent=isEn()?'ع':'EN';
-    b.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;min-width:40px;height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font:700 13px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);';
+    b.style.cssText='position:fixed;top:64px;left:12px;z-index:90;min-width:40px;height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font:700 13px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);';
     b.onclick=function(){try{localStorage.setItem(KEY,isEn()?'ar':'en')}catch(e){} location.reload();};
     document.body.appendChild(b);
   }
