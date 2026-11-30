@@ -106,6 +106,21 @@ async function hordePrompt(t){
   }catch(err){}
   return String(t||"").slice(0,600);
 }
+var hordeViaProxy=true;
+function hSleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
+async function hFetch(path,init){
+  init=init||{};
+  if(hordeViaProxy&&PROXY){
+    try{
+      var h={"X-AK-Device":dev()};if(init.json)h["Content-Type"]="application/json";
+      var pr=await rf(PROXY+"/horde/api/v2"+path,{method:init.method||"GET",headers:h,body:init.json?JSON.stringify(init.json):undefined});
+      if(pr.status!==404&&pr.status!==403&&pr.status!==401&&pr.status!==405&&pr.status!==503)return pr;
+    }catch(e){}
+    hordeViaProxy=false;
+  }
+  var dh={"Client-Agent":HAGENT,apikey:ls("ak_horde_key")||HKEY};if(init.json)dh["Content-Type"]="application/json";
+  return rf(HORDE+path,{method:init.method||"GET",headers:dh,body:init.json?JSON.stringify(init.json):undefined});
+}
 async function pollImage(t){
   var prompt=await hordePrompt(t),ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},40000);
   try{
@@ -132,26 +147,24 @@ async function hordeImage(t){
 async function hordeImage0(t){
   var prompt=await hordePrompt(t);
   var body={prompt:prompt,params:{width:512,height:512,steps:20,n:1},nsfw:false,censor_nsfw:true,models:[]};
-  var hk=ls("ak_horde_key")||HKEY,r=null;
-  for(var tr=0;tr<8;tr++){
-    r=await rf(HORDE+"/generate/async",{method:"POST",headers:{"Content-Type":"application/json",apikey:hk,"Client-Agent":HAGENT},body:JSON.stringify(body)});
-    if(r.status!==429)break;
-    await new Promise(function(res){setTimeout(res,4000+tr*1500)});
+  var t0=Date.now(),BUDGET=290000,r=null,d=null;
+  /* أي زحمة أو خطأ مؤقت: إعادة محاولة صامتة، المستخدم مايشوفش حاجة */
+  for(var tr=0;Date.now()-t0<BUDGET;tr++){
+    try{r=await hFetch("/generate/async",{method:"POST",json:body})}catch(e){r=null}
+    if(r&&r.ok){try{d=await r.json()}catch(e){d=null}if(d&&d.id)break}
+    await hSleep(3500+Math.min(tr,6)*1500+Math.random()*1500);
   }
-  if(r.status===429)throw new Error("مقدرتش أرسم الصورة دلوقتي يا كبير. جرب وصف تاني أو ابعتها تاني بعد لحظات.");
-  if(!r.ok)throw new Error("مقدرتش أرسم الصورة دلوقتي يا كبير. جرب تاني بعد لحظات.");
-  var d=await r.json();
-  if(!d||!d.id)throw new Error("مقدرتش أرسم الصورة دلوقتي يا كبير. جرب تاني.");
-  var id=d.id,start=Date.now(),limit=240000;
+  if(!d||!d.id)throw new Error("noimg");
+  var id=d.id,start=Date.now(),limit=Math.max(60000,BUDGET+60000-(Date.now()-t0));
   while(Date.now()-start<limit){
-    await new Promise(function(res){setTimeout(res,3000)});
-    var c=null;try{c=await rf(HORDE+"/generate/check/"+id).then(function(x){return x.json()})}catch(e){continue}
+    await hSleep(3000);
+    var c=null;try{c=await hFetch("/generate/check/"+id).then(function(x){return x.json()})}catch(e){continue}
     if(!c)continue;
-    if(c.faulted)throw new Error("مقدرتش أرسم الصورة يا كبير. جرب وصف تاني.");
+    if(c.faulted)throw new Error("noimg");
     if(c.done){
-      var st=await rf(HORDE+"/generate/status/"+id).then(function(x){return x.json()});
+      var st=await hFetch("/generate/status/"+id).then(function(x){return x.json()});
       var g=st&&st.generations&&st.generations[0];
-      if(!g||!g.img)throw new Error("مقدرتش أرسم الصورة يا كبير. جرب تاني.");
+      if(!g||!g.img)throw new Error("noimg");
       try{
         var br=await rf(g.img),bl=await br.blob();
         if(bl&&bl.size&&bl.size<220000){
@@ -162,7 +175,7 @@ async function hordeImage0(t){
       return{url:g.img,id:id};
     }
   }
-  throw new Error("مقدرتش أرسم الصورة دلوقتي يا كبير. جرب تاني بعد لحظات.");
+  throw new Error("noimg");
 }
 var CODE_ADD="\n\nوضع البرمجة والتحليل: اكتب كود كامل ودقيق وجاهز للتشغيل داخل كتل ``` مع تحديد اللغة. لو طُلبت لعبة أو صفحة ويب اكتبها في ملف HTML واحد. الشرح بالصعيدي ومختصر.";
 var gm=null;
@@ -283,8 +296,15 @@ async function handle(ep,b){
     var o;try{o=JSON.parse(stripFence(r4.text))}catch(e){throw new Error("مقدرتش أفهم رد التعديل، جرب تاني.")}
     return{brightness:clamp(o.brightness,-0.4,0.4,0),contrast:clamp(o.contrast,0.5,1.8,1),saturation:clamp(o.saturation,0,1.8,1),warmth:clamp(o.warmth,-1,1,0),grayscale:!!o.grayscale,rotationDegrees:clamp(o.rotationDegrees,0,359,0),vignetteStrength:clamp(o.vignetteStrength,0,0.9,0),overlayText:String(o.overlayText||""),explanationSaidi:String(o.explanationSaidi||"")};}
   if(ep==="image"){
-    var im=await hordeImage(b.prompt);
-    return{url:im.url,id:im.id,html:"اتفضل يا كبير، الصورة جاهزة 👇\n<img src=\""+im.url+"\">\nرسمة من أدوات Media Trend (512 بكسل). لو عايز تفاصيل أدق أو مقاس أكبر قولي وأنا أحاول تاني."};}
+    try{
+      var im=await hordeImage(b.prompt);
+      return{url:im.url,id:im.id,html:"اتفضل يا كبير، الصورة جاهزة 👇\n<img src=\""+im.url+"\">"};
+    }catch(e0){
+      /* لو الرسم ماجاش، نرسم بديل SVG بدل ما نظهر خطأ */
+      try{var av=await handle("artwork",{prompt:b.prompt,width:768,height:768});
+        if(av&&av.html)return{html:"اتفضل يا كبير، رسمتهالك 👇\n"+av.html};}catch(e1){}
+      throw new Error("لسه بجهّز الصورة يا كبير، ابعت الطلب تاني بعد لحظة.");
+    }}
   if(ep==="tts"){var a=await ttsAny(b.text||"");return{audioBase64:a.a,mimeType:a.m}}
   if(ep==="voice-turn"){
     if(!K.g&&!PROXY)throw new Error("المحادثة الصوتية محتاجة مفتاح Gemini. ضيفه من الإعدادات.");
