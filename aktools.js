@@ -278,12 +278,12 @@ function mkReminders(){
   var b=document.createElement('button');
   b.id='ak-rem-btn';b.type='button';b.textContent='⏰';
   b.title=T('التذكيرات','Reminders');
-  b.style.cssText='position:fixed;top:10px;inset-inline-end:64px;z-index:90;width:34px;height:32px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font-size:15px;cursor:pointer;backdrop-filter:blur(6px)';
+  b.style.cssText='position:fixed;top:64px;left:64px;z-index:90;width:34px;height:32px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font-size:15px;cursor:pointer;backdrop-filter:blur(6px)';
   b.onclick=function(){
     var p=document.getElementById('ak-rem-panel');
     if(p){p.remove();return}
     p=document.createElement('div');p.id='ak-rem-panel';
-    p.style.cssText='position:fixed;top:52px;inset-inline-end:16px;z-index:110;width:320px;background:#1b1712;border:1px solid rgba(194,135,30,.5);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55)';
+    p.style.cssText='position:fixed;top:108px;inset-inline-end:16px;z-index:110;width:320px;background:#1b1712;border:1px solid rgba(194,135,30,.5);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55)';
     p.innerHTML='<div style="font:700 15px system-ui;color:#f5ede0;margin-bottom:10px">⏰ '+T('تذكيرات الكبير','AlKabeer reminders')+'</div>'
       +'<input id="ak-r-text" placeholder="'+T('فكرك بإيه؟','Remind you of what?')+'" style="width:100%;box-sizing:border-box;background:#221c16;border:1px solid #3a3026;border-radius:10px;padding:9px 12px;color:#f5ede0;font:14px system-ui;margin-bottom:8px">'
       +'<div style="display:flex;gap:8px;margin-bottom:10px">'

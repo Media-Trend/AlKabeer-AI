@@ -1356,7 +1356,7 @@ o.observe(document.documentElement,{childList:true,subtree:true,attributes:true,
     b.id='ak-lang-btn';b.type='button';
     b.setAttribute('aria-label','Language / اللغة');
     b.textContent=isEn()?'ع':'EN';
-    b.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:90;min-width:40px;height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font:700 13px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);';
+    b.style.cssText='position:fixed;top:64px;left:12px;z-index:90;min-width:40px;height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font:700 13px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px);';
     b.onclick=function(){try{localStorage.setItem(KEY,isEn()?'ar':'en')}catch(e){} location.reload();};
     document.body.appendChild(b);
   }
@@ -1658,12 +1658,12 @@ function mkReminders(){
   var b=document.createElement('button');
   b.id='ak-rem-btn';b.type='button';b.textContent='⏰';
   b.title=T('التذكيرات','Reminders');
-  b.style.cssText='position:fixed;top:10px;inset-inline-end:64px;z-index:90;width:34px;height:32px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font-size:15px;cursor:pointer;backdrop-filter:blur(6px)';
+  b.style.cssText='position:fixed;top:64px;left:64px;z-index:90;width:34px;height:32px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font-size:15px;cursor:pointer;backdrop-filter:blur(6px)';
   b.onclick=function(){
     var p=document.getElementById('ak-rem-panel');
     if(p){p.remove();return}
     p=document.createElement('div');p.id='ak-rem-panel';
-    p.style.cssText='position:fixed;top:52px;inset-inline-end:16px;z-index:110;width:320px;background:#1b1712;border:1px solid rgba(194,135,30,.5);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55)';
+    p.style.cssText='position:fixed;top:108px;inset-inline-end:16px;z-index:110;width:320px;background:#1b1712;border:1px solid rgba(194,135,30,.5);border-radius:16px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.55)';
     p.innerHTML='<div style="font:700 15px system-ui;color:#f5ede0;margin-bottom:10px">⏰ '+T('تذكيرات الكبير','AlKabeer reminders')+'</div>'
       +'<input id="ak-r-text" placeholder="'+T('فكرك بإيه؟','Remind you of what?')+'" style="width:100%;box-sizing:border-box;background:#221c16;border:1px solid #3a3026;border-radius:10px;padding:9px 12px;color:#f5ede0;font:14px system-ui;margin-bottom:8px">'
       +'<div style="display:flex;gap:8px;margin-bottom:10px">'
@@ -2061,7 +2061,7 @@ window.akDev={open:start,close:close};
 var rx=/(طور|طوّر|تطوير|عدل|عدّل|حدث|حدّث|افتح)[\s\S]{0,55}(مشروع|مستودع|github|جيت ?هاب)|مبرمج المشاريع/i;
 function trap(e){var i=document.querySelector('form input[placeholder*="اسأل"]');if(!i)return;if(e.type==='keydown'&&(e.target!==i||e.key!=='Enter'||e.shiftKey||e.isComposing))return;if(e.type==='submit'&&!e.target.contains(i))return;if(!rx.test(i.value))return;e.preventDefault();e.stopImmediatePropagation();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'');i.dispatchEvent(new Event('input',{bubbles:true}));start()}
 document.addEventListener('keydown',trap,true);document.addEventListener('submit',trap,true);
-function entry(){var h=document.querySelector('header:not(#akdev header)');if(!h||document.getElementById('akdev-entry'))return;var b=el('button','</>');b.id='akdev-entry';b.title='مبرمج المشاريع';b.setAttribute('aria-label','مبرمج المشاريع');b.style.cssText='border:1px solid #9b6038;border-radius:10px;background:transparent;color:inherit;padding:5px 9px;cursor:pointer';b.onclick=start;h.appendChild(b)}
+function entry(){var h=document.querySelector('header:not(#akdev header)');if(!h||document.getElementById('akdev-entry'))return;var b=el('button','</>');b.id='akdev-entry';b.title='مبرمج المشاريع';b.setAttribute('aria-label','مبرمج المشاريع');b.style.cssText='position:fixed;left:116px;top:64px;z-index:60;width:42px;height:42px;border:1px solid #9b6038;border-radius:50%;background:#221c16;color:#fff4e5;font-size:15px;cursor:pointer';b.onclick=start;document.body.appendChild(b)}
 new MutationObserver(entry).observe(document.documentElement,{childList:true,subtree:true});entry();
 })();
 

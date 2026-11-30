@@ -27,7 +27,7 @@ window.akDev={open:start,close:close};
 var rx=/(طور|طوّر|تطوير|عدل|عدّل|حدث|حدّث|افتح)[\s\S]{0,55}(مشروع|مستودع|github|جيت ?هاب)|مبرمج المشاريع/i;
 function trap(e){var i=document.querySelector('form input[placeholder*="اسأل"]');if(!i)return;if(e.type==='keydown'&&(e.target!==i||e.key!=='Enter'||e.shiftKey||e.isComposing))return;if(e.type==='submit'&&!e.target.contains(i))return;if(!rx.test(i.value))return;e.preventDefault();e.stopImmediatePropagation();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'');i.dispatchEvent(new Event('input',{bubbles:true}));start()}
 document.addEventListener('keydown',trap,true);document.addEventListener('submit',trap,true);
-function entry(){var h=document.querySelector('header:not(#akdev header)');if(!h||document.getElementById('akdev-entry'))return;var b=el('button','</>');b.id='akdev-entry';b.title='مبرمج المشاريع';b.setAttribute('aria-label','مبرمج المشاريع');b.style.cssText='border:1px solid #9b6038;border-radius:10px;background:transparent;color:inherit;padding:5px 9px;cursor:pointer';b.onclick=start;h.appendChild(b)}
+function entry(){var h=document.querySelector('header:not(#akdev header)');if(!h||document.getElementById('akdev-entry'))return;var b=el('button','</>');b.id='akdev-entry';b.title='مبرمج المشاريع';b.setAttribute('aria-label','مبرمج المشاريع');b.style.cssText='position:fixed;left:116px;top:64px;z-index:60;width:42px;height:42px;border:1px solid #9b6038;border-radius:50%;background:#221c16;color:#fff4e5;font-size:15px;cursor:pointer';b.onclick=start;document.body.appendChild(b)}
 new MutationObserver(entry).observe(document.documentElement,{childList:true,subtree:true});entry();
 })();
 
