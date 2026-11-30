@@ -30,3 +30,4 @@ document.addEventListener('keydown',trap,true);document.addEventListener('submit
 function entry(){var h=document.querySelector('header:not(#akdev header)');if(!h||document.getElementById('akdev-entry'))return;var b=el('button','</>');b.id='akdev-entry';b.title='مبرمج المشاريع';b.setAttribute('aria-label','مبرمج المشاريع');b.style.cssText='position:fixed;left:116px;top:64px;z-index:60;width:42px;height:42px;border:1px solid #9b6038;border-radius:50%;background:#221c16;color:#fff4e5;font-size:15px;cursor:pointer';b.onclick=start;document.body.appendChild(b)}
 new MutationObserver(entry).observe(document.documentElement,{childList:true,subtree:true});entry();
 })();
+
