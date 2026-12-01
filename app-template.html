@@ -263,7 +263,7 @@ function needsSearch(p){return !!(p&&SEARCH_CUE.test(p))}
 async function webSearchContext(p){
   if(!needsSearch(p))return "";
   var q=p.replace(/\s+/g," ").trim().slice(0,160);
-  var ctl=new AbortController();var to=setTimeout(function(){ctl.abort()},7000);
+  var ctl=new AbortController();var to=setTimeout(function(){ctl.abort()},15000);
   try{
     var rr=await fetch("https://alkabeer.pages.dev/api/search?q="+encodeURIComponent(q),{signal:ctl.signal});
     clearTimeout(to);
