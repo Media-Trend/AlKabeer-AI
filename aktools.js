@@ -291,6 +291,7 @@ function mkReminders(){
       +'<select id="ak-r-u" style="flex:1;background:#221c16;border:1px solid #3a3026;border-radius:10px;padding:8px;color:#f5ede0;font:14px system-ui">'
       +'<option value="60">'+T('دقايق','minutes')+'</option><option value="3600">'+T('ساعات','hours')+'</option></select></div>'
       +'<button id="ak-r-add" style="width:100%;background:#b55224;color:#fff;border:0;border-radius:10px;padding:10px;font:700 14px system-ui;cursor:pointer">'+T('اضبط التذكير','Set reminder')+'</button>'
+      +'<button id="ak-r-push" style="width:100%;margin-top:8px;background:#221c16;border:1px solid #9b6038;color:#f5ede0;border-radius:10px;padding:10px;font:700 14px system-ui;cursor:pointer">'+T('إشعارات والموبايل مقفول 🔔','Notifications while the phone is locked 🔔')+'</button>'
       +'<ul id="ak-r-list" style="list-style:none;margin:12px 0 0;padding:0;max-height:180px;overflow:auto"></ul>'
       +'<div style="margin-top:8px;font:11px system-ui;color:#8c7a69">'+T('التذكير بيشتغل والتطبيق مفتوح بس','Reminders fire while the app is open')+'</div>';
     document.body.appendChild(p);
@@ -304,6 +305,9 @@ function mkReminders(){
       saveR(rs);p.querySelector('#ak-r-text').value='';renderRList();
       toast(T('اتظبط يا كبير، هفكرك ✅','Set, boss. I will remind you ✅'),2500);
     };
+    var pb=p.querySelector('#ak-r-push');
+    if(window.akPush&&akPush.open)pb.onclick=function(){akPush.open()};
+    else{pb.disabled=true;pb.textContent=T('الإشعارات الخارجية مش متاحة هنا','Push notifications unavailable here')}
   };
   document.body.appendChild(b);
 }
