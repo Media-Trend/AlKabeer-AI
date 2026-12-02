@@ -1,0 +1,111 @@
+(function(){
+if(window.__akFix)return;window.__akFix=1;
+
+/* 1) عربي فقط: نقفل الترجمة التلقائية ونسيب الاتجاه ثابت */
+try{
+  localStorage.setItem('alkabeer_lang','ar');
+  var m=document.querySelector('meta[name="google"][content="notranslate"]');
+  if(!m){m=document.createElement('meta');m.name='google';m.content='notranslate';document.head.appendChild(m);}
+  var fix=function(){
+    var r=document.documentElement;
+    if(r.getAttribute('translate')!=='no')r.setAttribute('translate','no');
+    if(r.getAttribute('lang')!=='ar')r.setAttribute('lang','ar');
+    if(r.getAttribute('dir')!=='rtl')r.setAttribute('dir','rtl');
+  };
+  fix();
+  new MutationObserver(fix).observe(document.documentElement,{attributes:true,attributeFilter:['lang','dir','translate']});
+}catch(e){}
+
+/* 2) أسماء المحركات تتشال من النص الظاهر والـ placeholder */
+var R=[["Pollinations","استوديو الكبير"],["pollinations","استوديو الكبير"],["Horde","الكبير"],["Groq","سريع"],["Gemini","متقدم"],["Fish Audio","الصوت الصعيدي"],["FISH_AUDIO_API_KEY","مفتاح الصوت الصعيدي"],["GROQ_API_KEY","مفتاح المحرك السريع"],["GEMINI_API_KEY","مفتاح المحرك المتقدم"],["gsk_","مفتاح"],["AIza","مفتاح"],["openai/",""],["gpt-oss",""]];
+function scrub(s){if(!s)return s;for(var i=0;i<R.length;i++){if(s.indexOf(R[i][0])>-1)s=s.split(R[i][0]).join(R[i][1]);}return s;}
+function scrubDom(){
+  var it=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+  while(n=it.nextNode()){var p=n.parentElement;if(!p||/^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName))continue;var v=n.nodeValue,s=scrub(v);if(s!==v)n.nodeValue=s;}
+  var els=document.querySelectorAll('[placeholder],[aria-label],[title],[alt]');
+  for(var i=0;i<els.length;i++){for(var j=0;j<4;j++){var a=['placeholder','aria-label','title','alt'][j];var v2=els[i].getAttribute(a);if(!v2)continue;var s2=scrub(v2);if(s2!==v2)els[i].setAttribute(a,s2);}}
+}
+
+/* 3) الأزرار العائمة تتشال من الشاشة الرئيسية وتتنقل جوه الإعدادات */
+function floating(){
+  return Array.prototype.slice.call(document.querySelectorAll('button')).filter(function(b){
+    var st=b.getAttribute('style')||'';
+    return /position:\s*fixed/.test(st)&&/(top:\s*64px|top:\s*108px)/.test(st)&&b.id!=='ak-lang-btn';
+  });
+}
+function hideFloating(){
+  var f=floating();
+  for(var i=0;i<f.length;i++){f[i].style.display='none';f[i].setAttribute('data-ak-parked','1');}
+  var l=document.getElementById('ak-lang-btn');if(l)l.remove();
+}
+function settingsPanel(){
+  var dlg=document.querySelector('[role="dialog"]');
+  if(!dlg)return null;
+  var t=(dlg.innerText||'');
+  if(t.indexOf('الإعدادات')<0&&t.indexOf('إعدادات')<0)return null;
+  return dlg;
+}
+function injectTools(){
+  var dlg=settingsPanel();if(!dlg)return;
+  if(dlg.querySelector('#ak-tools-sec'))return;
+  var f=floating();if(!f.length)return;
+  var sec=document.createElement('div');sec.id='ak-tools-sec';
+  sec.style.cssText='margin:12px 0;padding:10px;border:1px solid rgba(194,135,30,.28);border-radius:14px;';
+  var h=document.createElement('div');h.textContent='أدوات سريعة';h.style.cssText='font-weight:700;margin-bottom:8px;';
+  sec.appendChild(h);
+  var names=['التذكيرات','المهام والتقدم','مبرمج المشاريع'];
+  for(var i=0;i<f.length&&i<3;i++){
+    (function(btn,label){
+      var row=document.createElement('button');row.type='button';
+      row.style.cssText='display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(194,135,30,.25);background:rgba(255,255,255,.03);color:inherit;font:600 14px/1.2 system-ui,sans-serif;';
+      row.innerHTML='<span>'+label+'</span><span style="opacity:.7">›</span>';
+      row.onclick=function(){try{btn.click();}catch(e){}};
+      sec.appendChild(row);
+    })(f[i],names[i]||'أداة');
+  }
+  var body=dlg.querySelector('[class*="overflow"]')||dlg;
+  body.appendChild(sec);
+}
+
+/* 4) جير السايدبار = إعدادات المستخدم */
+function gear(){
+  var btns=Array.prototype.slice.call(document.querySelectorAll('aside button, [class*="sidebar"] button'));
+  for(var i=0;i<btns.length;i++){
+    var b=btns[i];
+    var svg=b.querySelector('svg');if(!svg)continue;
+    var d=(svg.innerHTML||'');
+    if(d.indexOf('M12')<0&&d.length>400)continue;
+    var r=b.getBoundingClientRect();
+    if(r.width<20||r.width>64)continue;
+    if(b.dataset.akGear)continue;
+    var near=b.closest('div');
+    if(!near||!near.innerText||near.innerText.indexOf('@')<0)continue;
+    b.dataset.akGear='1';
+    b.setAttribute('aria-label','إعدادات المستخدم');
+    b.setAttribute('title','إعدادات المستخدم');
+    var lab=document.createElement('span');
+    lab.textContent='إعدادات المستخدم';
+    lab.style.cssText='margin-inline-start:8px;font:600 12px/1 system-ui,sans-serif;opacity:.85;';
+    b.appendChild(lab);
+  }
+}
+
+/* 5) علامة المزوّد على الصور المولّدة تتغطى */
+function cover(){
+  var imgs=document.querySelectorAll('img');
+  for(var i=0;i<imgs.length;i++){
+    var im=imgs[i];if(im.dataset.akCov)continue;
+    var src=String(im.currentSrc||im.src||'');
+    if(src.indexOf('pollinations')<0&&src.indexOf('/img?')<0)continue;
+    var p=im.parentElement;if(!p)continue;
+    im.dataset.akCov='1';
+    var st=document.createElement('div');
+    st.style.cssText='position:absolute;inset-inline:0;bottom:0;height:26px;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,0));border-bottom-left-radius:14px;border-bottom-right-radius:14px;';
+    if(getComputedStyle(p).position==='static')p.style.position='relative';
+    p.appendChild(st);
+  }
+}
+function all(){try{hideFloating();scrubDom();injectTools();gear();cover();}catch(e){}}
+function start(){all();new MutationObserver(all).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','src','class']});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
