@@ -32,6 +32,9 @@ jobs:
           for f in manifest.webmanifest push-sw.js akfix.js ak-plus.js aksite.js aktools.js aktasks.js akdocs.js akdev.js akcalm.js akheroname.js aklang.js akmask.js akpush.js; do
             curl -fsSL "$base/$f" -o "www/$f" || rm -f "www/$f"
           done
+          mkdir -p www/fonts
+          curl -fsSL "$base/fonts/NotoSansArabic.woff2" -o www/fonts/NotoSansArabic.woff2
+          curl -fsSL "$base/fonts/OFL.txt" -o www/fonts/OFL.txt || true
           for f in icon-192.png icon-512.png icon-1024.png icon-maskable-512.png apple-touch-icon.png avatar.png avatar-dark.png logo.png favicon-32.png favicon-64.png preview.jpg; do
             curl -fsSL "$base/$f" -o "www/$f" || true
           done

@@ -1,6 +1,21 @@
 (function(){
 if(window.__akFix)return;window.__akFix=1;
 
+/* 0) خط عربي حر مدمج جوه التطبيق: Noto Sans Arabic (رخصة SIL Open Font License 1.1)
+   الخط متحمّل من ملف محلي جوه التطبيق نفسه، مفيش أي تحميل من الإنترنت. */
+try{
+  if(!document.getElementById('ak-font')){
+    var fst=document.createElement('style');fst.id='ak-font';
+    fst.textContent=
+      "@font-face{font-family:'AK Arabic';src:url('fonts/NotoSansArabic.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}"+
+      "html,body,body *{font-family:'AK Arabic','Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif!important}"+
+      "pre,code,kbd,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important}"+
+      "body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-weight:500}"+
+      "p,li,span,div,input,textarea,button{letter-spacing:0!important}";
+    (document.head||document.documentElement).appendChild(fst);
+  }
+}catch(e){}
+
 /* 1) عربي فقط: نقفل الترجمة التلقائية ونسيب الاتجاه ثابت */
 try{
   localStorage.setItem('alkabeer_lang','ar');
