@@ -3,6 +3,20 @@
   "appName": "AlKabeer AI",
   "webDir": "www",
   "bundledWebRuntime": false,
+  "server": {
+    "url": "https://media-trend.github.io/AlKabeer-AI/",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "media-trend.github.io",
+      "*.google.com",
+      "accounts.google.com",
+      "*.firebaseapp.com",
+      "alkabeer-a823b.firebaseapp.com",
+      "*.googleapis.com",
+      "*.gstatic.com"
+    ]
+  },
   "android": {
     "allowMixedContent": false,
     "captureInput": true,
