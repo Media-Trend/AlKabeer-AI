@@ -29,7 +29,7 @@ jobs:
           mkdir -p www
           base=https://media-trend.github.io/AlKabeer-AI
           curl -fsSL "$base/index.html" -o www/index.html
-          for f in manifest.webmanifest push-sw.js akfix.js ak-plus.js aksite.js aktools.js aktasks.js akdocs.js akdev.js akcalm.js akheroname.js aklang.js akmask.js akpush.js; do
+          for f in manifest.webmanifest push-sw.js akfix.js ak-plus.js aksite.js aktools.js aktasks.js akdocs.js akdev.js akcalm.js akheroname.js aklang.js akmask.js akpush.js aknative.js; do
             curl -fsSL "$base/$f" -o "www/$f" || rm -f "www/$f"
           done
           mkdir -p www/fonts

@@ -17,6 +17,15 @@ try{
   }
 }catch(e){}
 
+/* 0b) جوه التطبيق: نحمّل إصلاحات النسخة الأصلية (مشاركة، إرسال مع كيبورد عربي، إخفاء زر التثبيت) */
+try{
+  if(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && !window.__akNative){
+    window.__akNative=1;
+    var ns=document.createElement('script');ns.src='aknative.js?v=1';ns.async=true;
+    (document.head||document.documentElement).appendChild(ns);
+  }
+}catch(e){}
+
 /* 1) عربي فقط: نقفل الترجمة التلقائية ونسيب الاتجاه ثابت */
 try{
   localStorage.setItem('alkabeer_lang','ar');
