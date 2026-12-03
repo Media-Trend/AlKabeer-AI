@@ -11,6 +11,7 @@ try{
       "html,body,body *{font-family:'AK Arabic','Noto Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif!important}"+
       "pre,code,kbd,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace!important}"+
       "body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-weight:500}"+
+      ".whitespace-pre-wrap,[class*=\"whitespace-pre-wrap\"]{font-weight:600!important}"+
       "p,li,span,div,input,textarea,button{letter-spacing:0!important}";
     (document.head||document.documentElement).appendChild(fst);
   }
