@@ -1,5 +1,5 @@
 {
-  "appId": "com.mediatrend.alkabeer",
+  "appId": "com.mediatrend.alkabeer.test",
   "appName": "AlKabeer AI",
   "webDir": "www",
   "bundledWebRuntime": false,
