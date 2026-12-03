@@ -33,6 +33,38 @@
     }catch(e){}
   }
 
+
+  /* 3) إصلاح زر الإرسال مع الكيبورد العربي جوه الـWebView:
+        React بيتجاهل أحداث الكتابة أثناء التركيب (composition)، فحالة النص
+        بتفضل فاضية وزر الإرسال بيفضل مقفول. هنا بنعيد إرسال حدث input
+        بعد انتهاء التركيب عشان حالة React تتزامن مع النص المكتوب فعلاً. */
+  function composerSync(){
+    try{
+      var NATIVE_SET = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
+      function resend(el){
+        try{
+          if(!el || el.tagName!=='INPUT') return;
+          var v = el.value;
+          if(typeof v !== 'string') return;
+          NATIVE_SET.call(el, v);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }catch(e){}
+      }
+      function onEvt(e){
+        var el = e.target;
+        if(!el || el.tagName!=='INPUT') return;
+        var ph = el.getAttribute('placeholder') || '';
+        if(ph.indexOf('\u0627\u0633\u0623\u0644') === -1 && ph.indexOf('\u0627\u0633\u0627\u0644') === -1) return;
+        if(e.type === 'compositionend') { setTimeout(function(){ resend(el); }, 0); return; }
+        if(e.type === 'input' && e.isComposing) return; /* اتركه للـcompositionend */
+        setTimeout(function(){ resend(el); }, 0);
+      }
+      ['compositionend','input','keyup','change','blur'].forEach(function(t){
+        document.addEventListener(t, onEvt, true);
+      });
+    }catch(e){}
+  }
+
   var last=0;
   function tick(){
     var now=Date.now();
@@ -43,6 +75,7 @@
 
   function boot(){
     shareBridge();
+    composerSync();
     hideInstall();
     try{ new MutationObserver(tick).observe(document.body,{childList:true,subtree:false}); }catch(e){}
     setInterval(hideInstall,4000);
