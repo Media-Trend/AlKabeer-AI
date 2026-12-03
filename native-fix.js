@@ -39,6 +39,7 @@
         بتفضل فاضية وزر الإرسال بيفضل مقفول. هنا بنعيد إرسال حدث input
         بعد انتهاء التركيب عشان حالة React تتزامن مع النص المكتوب فعلاً. */
   function composerSync(){
+    if(!NATIVE) return; /* على الموقع العادي React شغال عادي، مفيش داعي للإصلاح ده */
     try{
       var NATIVE_SET = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
       function resend(el){
