@@ -121,17 +121,23 @@ function labels(){
 }
 
 function all(){try{hideFloating();scrubDom();injectTools();gear();cover();labels();}catch(e){}}
-var _t=0,_pend=false;
+var _last=0;
 function schedule(){
-  if(_pend)return;_pend=true;
-  var run=function(){_pend=false;all();};
-  if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,80);
+  var now=Date.now();
+  if(now-_last<2000)return;
+  _last=now;
+  setTimeout(function(){try{all();}catch(e){}},0);
 }
-function start(){
-  all();
-  /* مراقبة خفيفة: بدون class/src، ومجمّعة، عشان ما تعملش لوب على الصفحة */
-  try{new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});}catch(e){}
-  setInterval(all,2500);
+function boot(){
+  /* أول تمريرة بعد ما الصفحة تهدى، وبعدها مراقبة خفيفة على إضافة عناصر فقط */
+  setTimeout(function(){
+    try{all();}catch(e){}
+    try{
+      var mo=new MutationObserver(schedule);
+      mo.observe(document.body,{childList:true,subtree:false});
+    }catch(e){}
+    setInterval(function(){try{all();}catch(e){}},8000);
+  },3000);
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+if(document.readyState==='complete')boot();else window.addEventListener('load',boot);
 })();
