@@ -105,7 +105,22 @@ function cover(){
     p.appendChild(st);
   }
 }
-function all(){try{hideFloating();scrubDom();injectTools();gear();cover();}catch(e){}}
+
+/* 6) تسميات أزرار الإجابة بالعربي بدل Excel/Word/PDF */
+var AK_LABELS={'Excel':'إكسل','Word':'وورد','PDF':'بي دي إف','Copy':'نسخ','Share':'مشاركة','New chat':'محادثة جديدة','Send':'إرسال'};
+function labels(){
+  try{
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null);
+    var n;
+    while((n=w.nextNode())){
+      var t=(n.nodeValue||'').trim();
+      if(!t||!AK_LABELS[t])continue;
+      n.nodeValue=(n.nodeValue||'').replace(t,AK_LABELS[t]);
+    }
+  }catch(e){}
+}
+
+function all(){try{hideFloating();scrubDom();injectTools();gear();cover();labels();}catch(e){}}
 function start(){all();new MutationObserver(all).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','src','class']});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
