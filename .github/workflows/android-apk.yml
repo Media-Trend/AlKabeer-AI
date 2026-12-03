@@ -51,6 +51,14 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Apply app icons
+        run: |
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p android/app/src/main/res/mipmap-$d
+            cp android-icons/mipmap-$d/*.png android/app/src/main/res/mipmap-$d/
+          done
+          ls -l android/app/src/main/res/mipmap-xxxhdpi
+
       - name: Build debug APK
         run: |
           cd android
