@@ -121,6 +121,17 @@ function labels(){
 }
 
 function all(){try{hideFloating();scrubDom();injectTools();gear();cover();labels();}catch(e){}}
-function start(){all();new MutationObserver(all).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','src','class']});}
+var _t=0,_pend=false;
+function schedule(){
+  if(_pend)return;_pend=true;
+  var run=function(){_pend=false;all();};
+  if(window.requestAnimationFrame)requestAnimationFrame(run);else setTimeout(run,80);
+}
+function start(){
+  all();
+  /* مراقبة خفيفة: بدون class/src، ومجمّعة، عشان ما تعملش لوب على الصفحة */
+  try{new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});}catch(e){}
+  setInterval(all,2500);
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
