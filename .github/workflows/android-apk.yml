@@ -37,6 +37,12 @@ jobs:
           done
           ls -la www | head -30
 
+      - name: Inject native fixes
+        run: |
+          cp native-fix.js www/native-fix.js
+          sed -i 's|</body>|<script src="native-fix.js"></script></body>|' www/index.html
+          grep -c 'native-fix.js' www/index.html
+
       - name: Install deps
         run: npm install --no-audit --no-fund
 
