@@ -36,7 +36,7 @@ function floating(){
 function hideFloating(){
   var f=floating();
   for(var i=0;i<f.length;i++){f[i].style.display='none';f[i].setAttribute('data-ak-parked','1');}
-  var l=document.getElementById('ak-lang-btn');if(l)l.remove();
+  var l=document.getElementById('ak-lang-btn');if(l){l.style.display='none';l.setAttribute('data-ak-off','1');l.remove();}
 }
 function settingsPanel(){
   var dlg=document.querySelector('[role="dialog"]');
