@@ -2135,7 +2135,7 @@ function close(){d.classList.remove("on")}
 d.addEventListener("click",function(e){if(e.target===d)close()});
 document.getElementById("ak-fb-c").onclick=close;
 document.getElementById("ak-fb-s").onclick=function(){var t=document.getElementById("ak-fb-t").value.trim();if(!t){document.getElementById("ak-fb-t").focus();return}
-var body=t+"\n\n---\nAlKabeer AI | "+location.href+"\n"+navigator.userAgent;
+var body=t+"\n\n---\nAlKabeer AI | "+(location.protocol==="https:"?location.href:"https://media-trend.github.io/AlKabeer-AI/")+"\n"+navigator.userAgent;
 var sb=document.getElementById("ak-fb-s"),ta=document.getElementById("ak-fb-t");sb.disabled=true;sb.textContent="جاري الإرسال...";
 function fin(ok){sb.disabled=false;if(ok){sb.textContent="تم الإرسال ✓";setTimeout(function(){sb.textContent="إرسال";ta.value="";close()},1100)}else{sb.textContent="إرسال";window.location.href="mailto:"+TO+"?subject="+encodeURIComponent("الإبلاغ عن مشكلة - AlKabeer AI")+"&body="+encodeURIComponent(body);close()}}
 var _ac=new AbortController(),_tm=setTimeout(function(){_ac.abort()},12000);fetch("https://formsubmit.co/ajax/"+TO,{signal:_ac.signal,method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({_subject:"الإبلاغ عن مشكلة - AlKabeer AI",_captcha:"false",_template:"table",message:t,page:location.href,device:navigator.userAgent})}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){clearTimeout(_tm);fin(r.ok&&String(j.success)!=="false")})}).catch(function(){clearTimeout(_tm);fin(false)});};
