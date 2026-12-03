@@ -16,6 +16,15 @@ try{
   new MutationObserver(fix).observe(document.documentElement,{attributes:true,attributeFilter:['lang','dir','translate']});
 }catch(e){}
 
+/* 1b) إخفاء زر اللغة بالـCSS عشان ما يرجعش تاني */
+try{
+  if(!document.getElementById('ak-css')){
+    var st=document.createElement('style');st.id='ak-css';
+    st.textContent='#ak-lang-btn{display:none!important;visibility:hidden!important;pointer-events:none!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+}catch(e){}
+
 /* 2) أسماء المحركات تتشال من النص الظاهر والـ placeholder */
 var R=[["Pollinations","استوديو الكبير"],["pollinations","استوديو الكبير"],["Horde","الكبير"],["Groq","سريع"],["Gemini","متقدم"],["Fish Audio","الصوت الصعيدي"],["FISH_AUDIO_API_KEY","مفتاح الصوت الصعيدي"],["GROQ_API_KEY","مفتاح المحرك السريع"],["GEMINI_API_KEY","مفتاح المحرك المتقدم"],["gsk_","مفتاح"],["AIza","مفتاح"],["openai/",""],["gpt-oss",""]];
 function scrub(s){if(!s)return s;for(var i=0;i<R.length;i++){if(s.indexOf(R[i][0])>-1)s=s.split(R[i][0]).join(R[i][1]);}return s;}
