@@ -59,6 +59,30 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Apply pinned debug signing config
+        run: |
+          cp android-debug.keystore android/app/debug.keystore
+          python3 - <<'EOF'
+          import io
+          p='android/app/build.gradle'
+          s=io.open(p).read()
+          assert 'signingConfigs' not in s, 'template already defines signingConfigs'
+          anchor='android {'
+          assert s.count(anchor)==1
+          s=s.replace(anchor, '''android {
+              signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }''', 1)
+          io.open(p,'w').write(s)
+          print('signingConfig injected')
+          EOF
+          grep -A6 signingConfigs android/app/build.gradle | head -8
+
       - name: Apply app icons
         run: |
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
