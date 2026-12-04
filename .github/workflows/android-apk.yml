@@ -45,6 +45,12 @@ jobs:
           cp native-fix.js www/native-fix.js
           python3 inject.py www/index.html native-fix.js
 
+      - name: Pin the debug signing key (stable SHA-1 across builds; needed for Firebase)
+        run: |
+          mkdir -p ~/.android
+          cp android-debug.keystore ~/.android/debug.keystore
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -E "SHA1:|SHA256:"
+
       - name: Install deps
         run: npm install --no-audit --no-fund
 
