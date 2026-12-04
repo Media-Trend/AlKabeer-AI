@@ -213,6 +213,7 @@
     }
   }
   function mkBtn(){
+    return; /* زر اللغة العائم اتشال نهائياً — التطبيق عربي فقط */
     if(document.getElementById('ak-lang-btn')||!document.body)return;
     var b=document.createElement('button');
     b.id='ak-lang-btn';b.type='button';
@@ -235,7 +236,7 @@
     r.dir=isEn()?'ltr':'rtl';
     r.lang=isEn()?'en':'ar';
   }
-  applyDir();walk();mkBtn();applyCssLabels();
-  var o=new MutationObserver(function(){walk();mkBtn();applyCssLabels();});
+  applyDir();walk();applyCssLabels();
+  var o=new MutationObserver(function(){walk();applyCssLabels();});
   o.observe(document.documentElement,{childList:true,subtree:true});
 })();

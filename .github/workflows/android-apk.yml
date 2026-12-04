@@ -67,6 +67,10 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
+      - name: Print debug signing SHA-1 (needed for Firebase Android app registration)
+        run: |
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | grep -E "SHA1:|SHA-1|SHA256:" || echo "debug keystore not found at ~/.android/debug.keystore"
+
       - name: Collect APK
         run: |
           mkdir -p out

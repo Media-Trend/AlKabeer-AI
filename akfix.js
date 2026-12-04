@@ -21,7 +21,7 @@ try{
 try{
   if(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && !window.__akNative){
     window.__akNative=1;
-    var ns=document.createElement('script');ns.src='aknative.js?v=1';ns.async=true;
+    var ns=document.createElement('script');ns.src='aknative.js?v=2';ns.async=true;
     (document.head||document.documentElement).appendChild(ns);
   }
 }catch(e){}
@@ -74,29 +74,58 @@ function hideFloating(){
 }
 function settingsPanel(){
   var dlg=document.querySelector('[role="dialog"]');
-  if(!dlg)return null;
-  var t=(dlg.innerText||'');
-  if(t.indexOf('الإعدادات')<0&&t.indexOf('إعدادات')<0)return null;
-  return dlg;
+  if(dlg){
+    var t=(dlg.innerText||'');
+    if(t.indexOf('الإعدادات')>-1||t.indexOf('إعدادات')>-1)return dlg;
+  }
+  /* لوحة الضبط والمحركات في درج السايدبار (مش role=dialog) */
+  var els=document.querySelectorAll('span,div,h2');
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    if(el.children.length===0&&(el.textContent||'').trim()==='الضبط والمحركات'){
+      var n=el;
+      for(var j=0;j<6&&n;j++){
+        if(n.className&&String(n.className).indexOf('overflow-y-auto')>-1)return n;
+        n=n.parentElement;
+      }
+      return el.parentElement;
+    }
+  }
+  return null;
 }
+var AK_TOOL_OPENERS=[
+  ['التذكيرات','akReminders'],
+  ['المهام والتقدم','akTasks'],
+  ['ملفات جوجل','akDocs'],
+  ['مبرمج المشاريع','akDev']
+];
 function injectTools(){
   var dlg=settingsPanel();if(!dlg)return;
   if(dlg.querySelector('#ak-tools-sec'))return;
-  var f=floating();if(!f.length)return;
   var sec=document.createElement('div');sec.id='ak-tools-sec';
   sec.style.cssText='margin:12px 0;padding:10px;border:1px solid rgba(194,135,30,.28);border-radius:14px;';
   var h=document.createElement('div');h.textContent='أدوات سريعة';h.style.cssText='font-weight:700;margin-bottom:8px;';
   sec.appendChild(h);
-  var names=['التذكيرات','المهام والتقدم','مبرمج المشاريع'];
-  for(var i=0;i<f.length&&i<3;i++){
-    (function(btn,label){
+  var added=0;
+  for(var i=0;i<AK_TOOL_OPENERS.length;i++){
+    (function(label,globalName){
+      var api=window[globalName];
+      if(!api||typeof api.open!=='function')return;
       var row=document.createElement('button');row.type='button';
       row.style.cssText='display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(194,135,30,.25);background:rgba(255,255,255,.03);color:inherit;font:600 14px/1.2 system-ui,sans-serif;';
       row.innerHTML='<span>'+label+'</span><span style="opacity:.7">›</span>';
-      row.onclick=function(){try{btn.click();}catch(e){}};
-      sec.appendChild(row);
-    })(f[i],names[i]||'أداة');
+      row.onclick=function(){
+        try{api.open();}catch(e){}
+        /* اقفل الإعدادات عشان لوحة الأداة تبان */
+        try{
+          var cb=dlg.querySelector('button[aria-label="إغلاق"],button[aria-label="Close"],button[aria-label="اغلاق"]');
+          if(cb)cb.click();
+        }catch(e){}
+      };
+      sec.appendChild(row);added++;
+    })(AK_TOOL_OPENERS[i][0],AK_TOOL_OPENERS[i][1]);
   }
+  if(!added)return;
   var body=dlg.querySelector('[class*="overflow"]')||dlg;
   body.appendChild(sec);
 }

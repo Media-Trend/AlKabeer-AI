@@ -273,13 +273,7 @@ function renderRList(){
     li.appendChild(x);ul.appendChild(li);
   })(rs[i]);
 }
-function mkReminders(){
-  if(document.getElementById('ak-rem-btn')||!document.body)return;
-  var b=document.createElement('button');
-  b.id='ak-rem-btn';b.type='button';b.textContent='⏰';
-  b.title=T('التذكيرات','Reminders');
-  b.style.cssText='position:fixed;top:64px;left:64px;z-index:90;width:34px;height:32px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font-size:15px;cursor:pointer;backdrop-filter:blur(6px)';
-  b.onclick=function(){
+function toggleReminders(){
     var p=document.getElementById('ak-rem-panel');
     if(p){p.remove();return}
     p=document.createElement('div');p.id='ak-rem-panel';
@@ -308,9 +302,8 @@ function mkReminders(){
     var pb=p.querySelector('#ak-r-push');
     if(window.akPush&&akPush.open)pb.onclick=function(){akPush.open()};
     else{pb.disabled=true;pb.textContent=T('الإشعارات الخارجية مش متاحة هنا','Push notifications unavailable here')}
-  };
-  document.body.appendChild(b);
 }
+window.akReminders={open:toggleReminders};
 /* chat intent: فكرني/ذكرني -> prefill panel */
 function watchIntent(){
   document.addEventListener('keydown',function(e){
@@ -320,8 +313,7 @@ function watchIntent(){
     var v=(el.value||'').trim();
     if(!/فكرني|فكّرني|ذكرني|ذكّرني/.test(v))return;
     setTimeout(function(){
-      var btn=document.getElementById('ak-rem-btn');if(!btn)return;
-      btn.click();
+      toggleReminders();
       var t=document.getElementById('ak-r-text');if(t)t.value=v;
       var m=v.match(/بعد\s+(\d+)\s*(دقيقة|دقايق|دقيقه|ساعة|ساعات|ساعه)/);
       if(m){
@@ -402,18 +394,9 @@ function injectButtons(){
     }
   }
 }
-/* ---------- ملفات جوجل (شيت ودوكس) ---------- */
-function mkDocsBtn(){
-  if(document.getElementById('ak-docs-btn')||!document.body)return;
-  var b=document.createElement('button');
-  b.id='ak-docs-btn';b.type='button';b.textContent='📊';
-  b.title=T('ملفات جوجل: شيت ودوكس','Google files: Sheets and Docs');
-  b.style.cssText='position:fixed;top:64px;left:112px;z-index:90;width:34px;height:32px;border-radius:999px;border:1px solid rgba(194,135,30,.5);background:rgba(20,18,15,.72);color:#f3ead9;font-size:15px;cursor:pointer;backdrop-filter:blur(6px)';
-  b.onclick=function(){if(window.akDocs&&akDocs.open){akDocs.open()}else{var t=document.createElement('div');t.textContent=T('أداة ملفات جوجل لسه بتحمّل، جرّب بعد ثواني','Google files tool is still loading, try again in a few seconds');t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#221c16;color:#f5ede0;padding:10px 16px;border-radius:12px;z-index:99999;font:14px system-ui';document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}};
-  document.body.appendChild(b);
-}
+/* ملفات جوجل بتتفتح من الإعدادات عبر akDocs.open() — مفيش أزرار عائمة بتترسم عند التحميل */
 watchIntent();
-var o=new MutationObserver(function(){mkReminders();mkDocsBtn();injectButtons()});
+var o=new MutationObserver(function(){injectButtons()});
 o.observe(document.documentElement,{childList:true,subtree:true});
-mkReminders();mkDocsBtn();injectButtons();
+injectButtons();
 })();

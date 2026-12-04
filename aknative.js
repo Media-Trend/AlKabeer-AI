@@ -66,6 +66,57 @@
     }catch(e){}
   }
 
+  /* 4) الدخول بجوجل جوه التطبيق:
+        مسار الـpopup بيتعطل جوه الـWebView (خطأ التخزين المقسّم)، فنفعّل مسار
+        الـredirect المدمج في التطبيق (window.__kb) عن طريق علامة kb_twa،
+        ونظهر رسالة عربية واضحة لو الرجوع من جوجل مكملش بدل ما الشاشة تسكت. */
+  function authFailBanner(msg){
+    try{
+      var old=document.getElementById('ak-auth-fail');if(old)old.remove();
+      var d=document.createElement('div');d.id='ak-auth-fail';
+      d.style.cssText='position:fixed;top:12px;left:12px;right:12px;z-index:120;background:#2b1d16;border:1px solid rgba(224,118,69,.6);color:#f5ede0;border-radius:14px;padding:12px 14px;font:600 14px/1.6 system-ui;direction:rtl;text-align:right;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+      var s=document.createElement('span');s.textContent=msg;
+      var x=document.createElement('button');x.type='button';x.textContent='\u00d7';
+      x.style.cssText='float:left;background:none;border:0;color:#e07645;font-size:15px;cursor:pointer;padding:2px 6px';
+      x.onclick=function(){d.remove()};
+      d.appendChild(x);d.appendChild(s);
+      (document.body||document.documentElement).appendChild(d);
+      setTimeout(function(){if(d.parentNode)d.remove()},14000);
+    }catch(e){}
+  }
+
+  function authRedirectFix(){
+    if(!NATIVE) return;
+    try{ sessionStorage.setItem('kb_twa','1'); }catch(e){}
+
+    /* جوجل رجّعنا بخطأ ظاهر في الهاش */
+    try{
+      var h=location.hash||'';
+      if(h.indexOf('error=')>-1){
+        try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+        authFailBanner('مقدرناش نكمل الدخول بجوجل يا كبير. جرب تاني، ولو تكررت ابعتلنا من "الإبلاغ عن مشكلة".');
+      }
+    }catch(e){}
+
+    /* لو رجعنا من جوجل ولسه على شاشة الدخول بعد 12 ثانية، يبقى التسجيل مكملش */
+    var cameBack=false;
+    try{cameBack=(location.hash||'').indexOf('id_token=')>-1;}catch(e){}
+    if(!cameBack){try{cameBack=(document.referrer||'').indexOf('https://accounts.google.com')===0;}catch(e){}}
+    if(cameBack){
+      setTimeout(function(){
+        try{
+          var btns=document.querySelectorAll('button');
+          for(var i=0;i<btns.length;i++){
+            if(((btns[i].innerText||'')).indexOf('تسجيل الدخول بإيميل جوجل')>-1){
+              authFailBanner('الدخول بجوجل مكملش يا كبير. جرب تضغط الزر تاني، ولو تكررت ابعتلنا من "الإبلاغ عن مشكلة".');
+              break;
+            }
+          }
+        }catch(e){}
+      },12000);
+    }
+  }
+
   var last=0;
   function tick(){
     var now=Date.now();
@@ -75,6 +126,7 @@
   }
 
   function boot(){
+    authRedirectFix();
     shareBridge();
     composerSync();
     hideInstall();
