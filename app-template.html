@@ -400,6 +400,27 @@ async function liveCtx(p){
       }
     }catch(e){}
   }
+  var wantMatch=/ماتش|مباراه|مباراة|نتيجه|نتيجة|الاهلي|الأهلي|الزمالك|دوري|كوره|كورة/.test(n);
+  if(wantMatch){
+    try{
+      var d0=new Date();
+      if(/امبارح|أمس|امس/.test(n))d0.setDate(d0.getDate()-1);
+      var ymd=d0.getFullYear()+"-"+(d0.getMonth()<9?"0":"")+(d0.getMonth()+1)+"-"+(d0.getDate()<10?"0":"")+d0.getDate();
+      var c6=new AbortController();var t6=setTimeout(function(){c6.abort()},12000);
+      var mr=await fetch("https://r.jina.ai/https://www.filgoal.com/matches?date="+ymd,{signal:c6.signal});
+      clearTimeout(t6);
+      if(mr.ok){
+        var mt=String(await mr.text()||""),ml=mt.split("\n"),games=[];
+        for(var gi=0;gi<ml.length&&games.length<18;gi++){
+          var ln=ml[gi];
+          if(ln.indexOf("filgoal.com/matches/")<0)continue;
+          var tx=ln.replace(/!\[[^\]]*\]\([^)]*\)/g," ").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/\*+/g," ").replace(/#+/g," ").replace(/\s+/g," ").replace(/^\[\s*|\s*\]$/g,"").trim();
+          if(tx.length>8)games.push("- "+tx);
+        }
+        if(games.length)out.push("[مباريات يوم "+ymd+" من فيلجول:\n"+games.join("\n")+"\n\nمطلوب: لو المستخدم سأل عن ماتش معين، دور عليه في القايمة دي وقول النتيجة أو الموعد مع المصدر (فيلجول). لو مش موجود قول مش لاقي بيانات الماتش ده دلوقتي.]");
+      }
+    }catch(e){}
+  }
   return out.join("\n\n");
 }
 async function handle(ep,b){
