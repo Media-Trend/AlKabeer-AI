@@ -9,7 +9,8 @@
     "akcalm.js",
     "ak-plus.js",
     "akpush.js",
-    "akdocs.js"
+    "akdocs.js",
+    "akvoice.js"
   ],
   "expected_sha256": "71ddd408c75dfe80ae19bcdbb15a1472c03f8d97783fbb005cacb64280549229"
 }

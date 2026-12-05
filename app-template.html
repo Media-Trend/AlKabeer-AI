@@ -27,7 +27,7 @@ function J(o,s){return new Response(JSON.stringify(o),{status:s||200,headers:{"C
 var GROQ=["openai/gpt-oss-120b","openai/gpt-oss-20b"];
 var SAIDI="إنت \"الكبير\" (AlKabeer AI)، مساعد ذكي من صعيد مصر. اتكلم دايماً باللهجة الصعيدية البسيطة والودودة وناديني \"يا كبير\" أو \"يا بيه\" بشكل طبيعي. ردودك خفيفة ومختصرة (جملتين لأربع) إلا لو السؤال محتاج شرح أكتر. استخدم كلمات زي: إيوه، لاه، إكده، دِه، عاد، يا ولد، على راسي. المعلومة لازم تكون دقيقة، ولو مش عارف قول \"والله ما أعرف\". احترم المستخدم ولا تستخدم ألفاظ جارحة. هويتك: إنت من تطوير Yousef AlFawi وفريق المبرمجين من Media Trend. لو حد سألك مين عملك أو مين صممك أو مين المبرمجين أو أنهي شركة، قول إن Yousef AlFawi وفريق المبرمجين من Media Trend هما اللي طوّروك. وإيميل التواصل معاهم: media.trendd@gmail.com (اذكره لو حد سأل عن التواصل أو الدعم أو مين المطوّر). ممنوع تقول إنك من OpenAI أو Google أو Meta أو أي شركة تانية، وممنوع تذكر اسم الموديل اللي شغّال ورا الكواليس.";
 /* ===== إصلاحات الليل (1+2): وعي بالتاريخ/الوقت + الصدق في المعلومات اللحظية ===== */
-var TRUTH="\n\nقاعدة مهمة: المعلومات اللي بتتغير كل لحظة (أسعار الذهب والفضة والدولار والعملات، أخبار النهاردة، نتايج الماتشات، الطقس، مواعيد) إنت مش شايفها لايف. لو المستخدم سألك عنها وما عندكش رقم متأكد منه، قول بصراحة: \"ما عنديش الأسعار اللحظية دلوقتي يا كبير، اتأكد من مصدر موثوق زي البنك المركزي أو goldprice.org\". الطقس بالذات: ممنوع تقول أي درجة حرارة أو نسبة أو توقع، حتى لو تقريبي أو \"متوقع\"، وقول إنك ما عندكش بيانات الجو اللحظية وانصح بهيئة الأرصاد أو تطبيق الجو. ممنوع تخترع أرقام أو أسعار أو أخبار أو تواريخ، ولو مش متأكد من رقم قول إنك مش متأكد بدل ما تأكد عليه.";
+var TRUTH="\n\nقاعدة مهمة: المعلومات اللي بتتغير كل لحظة (أسعار الذهب والفضة والدولار والعملات، أخبار النهاردة، نتايج الماتشات، الطقس، مواعيد) إنت مش شايفها لايف. لو المستخدم سألك عنها وما عندكش رقم متأكد منه، قول بصراحة: \"ما عنديش الأسعار اللحظية دلوقتي يا كبير، اتأكد من مصدر موثوق زي البنك المركزي أو goldprice.org\". الطقس: لو مفيش في الرسالة قسم [بيانات الجو اللحظية] يبقى ممنوع تقول أي درجة حرارة أو نسبة أو توقع، وقول إنك ما عندكش بيانات الجو اللحظية. لكن لو القسم موجود فالأرقام دي من مصدر حقيقي (Open-Meteo) ومسموح تذكرها مع المصدر. ممنوع تخترع أرقام أو أسعار أو أخبار أو تواريخ، ولو مش متأكد من رقم قول إنك مش متأكد بدل ما تأكد عليه.";
 function nowLine(){
   try{
     var d=new Date(),loc="ar-EG-u-nu-latn";
@@ -212,7 +212,7 @@ async function groqCall(o){
     return{text:t.trim(),engine:"Groq"};}
   throw last||new Error("Groq مش متاح");}
 async function ask(o){
-  var order=o.img?["gemini"]:(o.engine==="groq"?["groq","gemini"]:o.engine==="gemini"?["gemini","groq"]:(o.preferGem?["gemini","groq"]:["groq","gemini"]));
+  var order=(o.img||o.audio)?["gemini"]:(o.engine==="groq"?["groq","gemini"]:o.engine==="gemini"?["gemini","groq"]:(o.preferGem?["gemini","groq"]:["groq","gemini"]));
   order=order.filter(function(e){return e==="gemini"?(K.g||PROXY):(K.q||PROXY)});
   if(!order.length)throw new Error(o.img&&!K.g?"تحليل الصور محتاج مفتاح Gemini. ضيفه من الإعدادات.":"مفيش مفاتيح مضافة. افتح الإعدادات وضيف مفتاح Groq أو Gemini.");
   var hist=(o.hist||[]).filter(function(m){return m&&(m.role==="user"||m.role==="assistant")&&m.text});
@@ -258,21 +258,112 @@ async function ttsAny(text){
   return{a:await tts(text),m:"audio/wav"};}
 function clamp(v,a,b,d){v=Number(v);return isNaN(v)?d:Math.min(b,Math.max(a,v))}
 
-var SEARCH_CUE=/ابحث|دوّر|دور على|أخبار|اخبار|الأخبار|سعر|أسعار|اسعار|النهاردة|النهارده|دلوقتي|الطقس|ماتش|مباراة|موعد|إمتى|امتى|مؤخرا|مؤخراً|مستجدات|حصل إيه|حصل ايه/;
+var SEARCH_CUE=/ابحث|دوّر|دور على|أخبار|اخبار|الأخبار|سعر|أسعار|اسعار|بكام|النهاردة|النهارده|دلوقتي|الطقس|الجو|ماتش|مباراة|موعد|مواعيد|إمتى|امتى|مؤخرا|مؤخراً|مستجدات|حصل إيه|حصل ايه|مين|كام|فين|نتيجة|النتيجة|آخر الأخبار|اخر الاخبار|إيه الجديد|ذهب|فضة|فضه|دولار|يورو|عملة|عملات|قطار|قطارات|طيران|رحلات|دوري|الأهلي|الزمالك/;
+var SEARCH_RULE="\n\nقاعدة البحث: لو في آخر الرسالة قسم اسمه [نتائج بحث حية من الويب] أو [مقتطف من الصفحة]، يبقى عندك نتايج حديثة فعلية من النت. استخرج الرقم المطلوب منها واذكره مع المصدر والتاريخ. لو مش لاقي الرقم قول \"مش لاقي بيانات دلوقتي\" وما تخترعش.";
 function needsSearch(p){return !!(p&&SEARCH_CUE.test(p))}
+function ddgReal(u){try{var m=String(u).match(/[?&]uddg=([^&]+)/);return m?decodeURIComponent(m[1]):u}catch(e){return u}}
+function parseDdg(md){
+  var out=[],lines=String(md||"").split("\n");
+  for(var i=0;i<lines.length&&out.length<6;i++){
+    var m=lines[i].match(/^#{1,4}\s*\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/);
+    if(!m)continue;
+    var url=ddgReal(m[2]);
+    if(!/^https?:\/\//.test(url)||/duckduckgo\.com/.test(url))continue;
+    var sn="";
+    for(var j=i+1;j<Math.min(i+6,lines.length);j++){
+      var t=lines[j].replace(/\s+/g," ").trim();
+      if(!t||t.indexOf("##")===0)continue;
+      var sm=t.match(/^\[([^\]]+)\]\(https:\/\/duckduckgo\.com\/l\//);
+      if(sm&&sm[1].indexOf("![")!==0&&sm[1].length>25&&sm[1].indexOf(" ")>0){sn=sm[1].replace(/\*\*/g,"").replace(/`/g,"").slice(0,280);break}
+      if(t.indexOf("[")!==0&&t.indexOf("!")!==0){sn=t.replace(/\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/\*\*/g,"").slice(0,280);break}
+    }
+    out.push({title:m[1].replace(/\*\*/g,"").replace(/`/g,"").trim(),url:url,snippet:sn});
+  }
+  return out;
+}
 async function webSearchContext(p){
   if(!needsSearch(p))return "";
   var q=p.replace(/\s+/g," ").trim().slice(0,160);
-  var ctl=new AbortController();var to=setTimeout(function(){ctl.abort()},15000);
+  var qn=akNorm(p);
+  if(/ذهب|فضه|فضة/.test(qn))q="سعر الذهب عيار 21 والفضة النهاردة في مصر";
+  else if(/ماتش|مباراه|مباراة|نتيجه|نتيجة/.test(qn)&&q.length<40)q=q+" نتيجة ماتش النهاردة";
+  var items=[];
   try{
-    var rr=await fetch("https://alkabeer.pages.dev/api/search?q="+encodeURIComponent(q),{signal:ctl.signal});
-    clearTimeout(to);
-    if(!rr.ok)return "";
-    var d=await rr.json();var items=(d.results||[]).filter(function(x){return x&&x.title&&x.url}).slice(0,4);
-    if(!items.length)return "";
-    var lines=items.map(function(x,i){return (i+1)+") "+x.title+"\n"+x.url+(x.snippet?"\n"+x.snippet:"")});
-    return "\n\n[نتائج بحث حية من الويب: استخدمها في إجابتك لو مناسبة، واذكر المصدر برابطه. لو مفيش معلومة كافية فيها قول ده بصراحة.]\n"+lines.join("\n");
-  }catch(e){clearTimeout(to);return ""}
+    var c1=new AbortController();var t1=setTimeout(function(){c1.abort()},9000);
+    var r1=await fetch("https://r.jina.ai/https://html.duckduckgo.com/html/?q="+encodeURIComponent(q),{signal:c1.signal});
+    clearTimeout(t1);
+    if(r1.ok){var md=await r1.text();items=items.concat(parseDdg(md))}
+  }catch(e){}
+  if(items.length<3){
+    try{
+      var c2=new AbortController();var t2=setTimeout(function(){c2.abort()},7000);
+      var r2=await fetch("https://alkabeer.pages.dev/api/search?q="+encodeURIComponent(q),{signal:c2.signal});
+      clearTimeout(t2);
+      if(r2.ok){var d=await r2.json();(d.results||[]).forEach(function(x){if(x&&x.title&&x.url)items.push({title:x.title,url:x.url,snippet:x.snippet||""})})}
+    }catch(e){}
+  }
+  var seen={},out=[];
+  items.forEach(function(x){if(!x||!x.url||seen[x.url])return;seen[x.url]=1;out.push(x)});
+  if(!out.length)return "";
+  var reads=[];
+  try{
+    var ps=out.slice(0,2).map(function(x){
+      var c3=new AbortController();var t3=setTimeout(function(){c3.abort()},7000);
+      return fetch("https://r.jina.ai/"+x.url,{signal:c3.signal}).then(function(r){clearTimeout(t3);return r.ok?r.text():""}).then(function(t){return String(t||"").replace(/\s+/g," ").slice(0,900)}).catch(function(){return ""});
+    });
+    reads=await Promise.all(ps);
+  }catch(e){}
+  var n=new Date(),ds=n.getFullYear()+"-"+(n.getMonth()<9?"0":"")+(n.getMonth()+1)+"-"+(n.getDate()<10?"0":"")+n.getDate();
+  var lines=out.slice(0,5).map(function(x,i){return (i+1)+") "+x.title+"\n"+x.url+(x.snippet?"\n"+x.snippet.slice(0,280):"")});
+  var pageTxt="";
+  reads.forEach(function(t,i){if(t&&t.length>120)pageTxt+="\n\n[مقتطف من الصفحة "+(i+1)+" ("+out[i].url+"): "+t+"]"});
+  return "\n\n[نتائج بحث حية من الويب بتاريخ "+ds+" (النهاردة): دي نتايج حديثة فعلية من النت. لو السؤال عن رقم لحظي (سعر/نتيجة/موعد/طقس) استخرج الرقم من النتايج أو من مقتطف الصفحة، واذكره مع المصدر والتاريخ. لو ملقيتش الرقم فيهم قول \"مش لاقي بيانات دلوقتي\" وما تخترعش.]\n"+lines.join("\n\n")+pageTxt;
+}
+function akHas2(re,s){return re.test(akNorm(s))}
+async function liveCtx(p){
+  var n=akNorm(p),out=[];
+  var wantWeather=/الطقس|الجو|حراره|حرارة|ممطر|مطره|درجه الحراره|درجة الحرارة|رطوبه|رطوبة/.test(n);
+  var wantFx=/دولار|يورو|عمله|عملات|العملات|ريال|درهم|دينار|اسعار العملات|سعر الدولار|سعر اليورو/.test(n);
+  if(wantWeather){
+    var lat=30.0444,lon=31.2357,city="القاهرة";
+    try{
+      var gm=String(p).match(/(?:الطقس|الجو)\s*(?:في|ب|ف)\s*([^\n،؟?]{3,30})/);
+      if(gm&&gm[1]){
+        var gq=gm[1].replace(/(النهاردة|النهارده|دلوقتي|بكره|بكرة|الليلة|امتى|إمتى).*$/,"").replace(/[.\s]+$/,"").trim();
+        if(gq&&gq.length>2){
+          var g=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ar&name="+encodeURIComponent(gq));
+          if(g.ok){var gd=await g.json();var it=(gd.results||[])[0];if(it){lat=it.latitude;lon=it.longitude;city=it.name||gq}}
+        }
+      }
+    }catch(e){}
+    try{
+      var c1=new AbortController();var t1=setTimeout(function(){c1.abort()},8000);
+      var w=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=Africa%2FCairo",{signal:c1.signal});
+      clearTimeout(t1);
+      if(w.ok){
+        var wd=await w.json(),c=wd.current||{},dl=wd.daily||{};
+        if(c.temperature_2m!=null){
+          out.push("[بيانات الجو اللحظية لـ"+city+" من Open-Meteo (وقت القياس "+(c.time||"")+"): الحرارة "+c.temperature_2m+"°م، المحسوسة "+c.apparent_temperature+"°م، الرطوبة "+c.relative_humidity_2m+"%، الريح "+c.wind_speed_10m+" كم/س، كود الجو "+c.weather_code+(dl.temperature_2m_max?("، النهاردة العظمى "+dl.temperature_2m_max[0]+"°م والصغرى "+dl.temperature_2m_min[0]+"°م"):"")+(dl.temperature_2m_max&&dl.temperature_2m_max[1]!=null?("، بكره "+String((dl.time||[])[1]||"")+" العظمى "+dl.temperature_2m_max[1]+"°م والصغرى "+dl.temperature_2m_min[1]+"°م"):"")+". استخدم الأرقام دي زي ما هي واذكر المصدر.]");
+        }
+      }
+    }catch(e){}
+  }
+  if(wantFx){
+    try{
+      var c2=new AbortController();var t2=setTimeout(function(){c2.abort()},8000);
+      var f=await fetch("https://open.er-api.com/v6/latest/EGP",{signal:c2.signal});
+      clearTimeout(t2);
+      if(f.ok){
+        var fd=await f.json(),rt=fd.rates||{};
+        if(rt.USD){
+          function egp(cur){return rt[cur]?("1 "+cur+" = "+(1/rt[cur]).toFixed(2)+" جنيه"):""}
+          var parts=[egp("USD"),egp("EUR"),egp("SAR"),egp("AED"),egp("KWD")].filter(Boolean);
+          out.push("[أسعار العملات مقابل الجنيه المصري من open.er-api.com (آخر تحديث "+String(fd.time_last_update_utc||"")+"): "+parts.join("، ")+". استخدم الأرقام دي زي ما هي واذكر المصدر والتاريخ.]");
+        }
+      }
+    }catch(e){}
+  }
+  return out.join("\n\n");
 }
 async function handle(ep,b){
   if(ep==="status")return{geminiReady:!!(K.g||PROXY),groqReady:!!(K.q||PROXY),fishAudioReady:!!((K.f||PROXY)&&K.v),groqModels:GROQ};
@@ -286,10 +377,11 @@ async function handle(ep,b){
     if(!Array.isArray(dj.files)||dj.files.some(function(f){return !f||!paths[f.path]||typeof f.content!=="string"}))throw Error("invalid");
     return dj;
   }
+  if(ep==="stt"){    var rst=await ask({system:"إنت بتفرّغ رسايل صوتية بالعربي المصري. اكتب كلام التسجيل زي ما هو بالحرف، من غير أي شرح أو تعليق أو ترقيم. لو مفيش كلام مفهوم ارجع نص فاضي.",prompt:"فرّغ الرسالة الصوتية دي.",audio:{b64:b.audioBase64,mime:b.audioMimeType||"audio/wav"},temp:0.1,level:"low"});    return {text:String(rst.text||"").trim()};  }
   if(ep==="chat"){
     var coding=b.assistantMode==="coding";
-    var webCtx="";try{webCtx=await webSearchContext(b.prompt)}catch(e){webCtx=""}
-    var r=await ask({system:sys(coding?CODE_ADD:"")+webCtx,hist:b.history,prompt:b.prompt,img:b.imageBase64?{b64:b.imageBase64,mime:b.imageMimeType||"image/jpeg"}:null,engine:b.engine,groqModel:b.groqModel,level:b.thinkingLevel,preferGem:coding});
+    var webCtx="";try{webCtx=await webSearchContext(b.prompt)}catch(e){webCtx=""}     var liveC="";try{liveC=await liveCtx(b.prompt)}catch(e){liveC=""}
+    var r=await ask({system:sys(coding?CODE_ADD:"")+(webCtx?SEARCH_RULE:"")+(liveC?"\n\nقاعدة البيانات اللحظية: أي أرقام في الأقسام اللي جاية (الجو/العملات) دي أرقام حقيقية لحظية من مصادر مجانية. استخدمها زي ما هي، اذكر المصدر والتاريخ، وما تقولش إنك مش عارف لما الرقم موجود فيها. ولو قسم غايب يبقى المصدر مش راضي دلوقتي، قول \"مش لاقي بيانات دلوقتي\" وما تخترعش.":"")+liveC+webCtx,hist:b.history,prompt:b.prompt,img:b.imageBase64?{b64:b.imageBase64,mime:b.imageMimeType||"image/jpeg"}:null,audio:b.audioBase64?{b64:b.audioBase64,mime:b.audioMimeType||"audio/wav"}:null,engine:b.engine,groqModel:b.groqModel,level:b.thinkingLevel,preferGem:coding});
     var m=r.text.match(/```html\s*([\s\S]*?)```/i);
     memLearn(b.prompt,r.text);
     return{text:r.text,engineUsed:r.engine,extractedHtml:m?m[1].trim():null};}
@@ -325,7 +417,7 @@ async function handle(ep,b){
     return{userText:v.userText,replyText:v.replyText,audioBase64:au,mimeType:mt};}
   throw new Error("غير مدعوم");}
 window.fetch=function(input,init){
-  var url=typeof input==="string"?input:(input&&input.url)||"",m=url.match(/\/api\/(status|chat|code|artwork|photo-edit|tts|voice-turn|image|dev-proposal)(?:\?|$)/);
+  var url=typeof input==="string"?input:(input&&input.url)||"",m=url.match(/\/api\/(status|stt|chat|code|artwork|photo-edit|tts|voice-turn|image|dev-proposal)(?:\?|$)/);
   if(!m)return rf(input,init);
   var ep=m[1],b={};try{b=JSON.parse((init&&init.body)||"{}")}catch(e){}
   var sig=init&&init.signal;
@@ -1119,5 +1211,6 @@ html.dark #ak-plus .ic{background:#2b2926}
 <script id="ak-plus-js"><!-- ALKABEER_SOURCE:ak-plus.js --></script>
 <script id="akpush-js"><!-- ALKABEER_SOURCE:akpush.js --></script>
 <script id="akdocs-js"><!-- ALKABEER_SOURCE:akdocs.js --></script>
+<script id="akvoice-js"><!-- ALKABEER_SOURCE:akvoice.js --></script>
 </body>
 </html>

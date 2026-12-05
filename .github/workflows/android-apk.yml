@@ -29,7 +29,7 @@ jobs:
           mkdir -p www
           base=https://media-trend.github.io/AlKabeer-AI
           curl -fsSL "$base/index.html" -o www/index.html
-          for f in manifest.webmanifest push-sw.js akfix.js ak-plus.js aksite.js aktools.js aktasks.js akdocs.js akdev.js akcalm.js akheroname.js aklang.js akmask.js akpush.js aknative.js; do
+          for f in manifest.webmanifest push-sw.js akfix.js ak-plus.js aksite.js aktools.js aktasks.js akdocs.js akdev.js akcalm.js akheroname.js aklang.js akmask.js akpush.js aknative.js akvoice.js; do
             curl -fsSL "$base/$f" -o "www/$f" || rm -f "www/$f"
           done
           mkdir -p www/fonts
@@ -58,6 +58,18 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Allow mic and camera for voice messages
+        run: |
+          python3 - <<'EOF'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          add='<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    '
+          if 'RECORD_AUDIO' not in s:
+              s=s.replace('<application', add+'<application',1)
+          open(p,'w').write(s)
+          print('manifest permissions ok')
+          EOF
 
       - name: Apply pinned debug signing config
         run: |
