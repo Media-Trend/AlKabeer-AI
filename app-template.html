@@ -307,7 +307,7 @@ async function webSearchContext(p){
   if(!out.length)return "";
   var reads=[];
   try{
-    var ps=out.slice(0,2).map(function(x){
+    var ps=out.slice(0,(window.akMatchQ?1:2)).map(function(x){
       var c3=new AbortController();var t3=setTimeout(function(){c3.abort()},7000);
       return fetch("https://r.jina.ai/"+x.url,{signal:c3.signal}).then(function(r){clearTimeout(t3);return r.ok?r.text():""}).then(function(t){return String(t||"").replace(/\s+/g," ").slice(0,900)}).catch(function(){return ""});
     });
@@ -402,11 +402,12 @@ async function liveCtx(p){
   }
   var wantMatch=/ماتش|مباراه|مباراة|نتيجه|نتيجة|الاهلي|الأهلي|الزمالك|دوري|كوره|كورة/.test(n);
   if(wantMatch){
+    try{window.akMatchQ=1}catch(e){}
     try{
       var d0=new Date();
       if(/امبارح|أمس|امس/.test(n))d0.setDate(d0.getDate()-1);
       var ymd=d0.getFullYear()+"-"+(d0.getMonth()<9?"0":"")+(d0.getMonth()+1)+"-"+(d0.getDate()<10?"0":"")+d0.getDate();
-      var c6=new AbortController();var t6=setTimeout(function(){c6.abort()},12000);
+      var c6=new AbortController();var t6=setTimeout(function(){c6.abort()},9000);
       var mr=await fetch("https://r.jina.ai/https://www.filgoal.com/matches?date="+ymd,{signal:c6.signal});
       clearTimeout(t6);
       if(mr.ok){
