@@ -162,3 +162,29 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
 else boot();
 })();
+
+/* ===== شريحة ملف PDF بدل معاينة الصورة المكسورة ===== */
+(function(){
+  var PDF_CHIP='akv-pdfchip';
+  function fix(){
+    try{
+      var imgs=document.querySelectorAll('img[src^="data:application/pdf"]');
+      for(var i=0;i<imgs.length;i++){
+        var im=imgs[i];
+        var host=im.parentElement;
+        if(!host)continue;
+        if(host.querySelector('.'+PDF_CHIP))continue;
+        im.style.display='none';
+        var chip=document.createElement('div');
+        chip.className=PDF_CHIP;
+        chip.style.cssText='display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;background:#2a2622;color:#f5ede0;font-size:13px;direction:rtl';
+        chip.textContent='ملف PDF جاهز — اسألني عنه';
+        host.appendChild(chip);
+      }
+    }catch(e){}
+  }
+  try{
+    var mo2=new MutationObserver(fix);
+    mo2.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+  }catch(e){}
+})();
