@@ -388,6 +388,18 @@ async function liveCtx(p){
       out.push("[عناوين أخبار النهاردة الحقيقية من مواقع مصرية:\n"+hl+"\n\nمطلوب: اعرض 3 لـ 5 عناوين مصرية منهم، كل عنوان في سطر لوحده، وكل واحد معاه اسم المصدر. ممنوع تقول ما عنديش أخبار طالما العناوين موجودة هنا.]");
     }
   }
+  var urlm=String(p).match(/https?:\/\/[^\s<>"')]+/);
+  if(urlm){
+    try{
+      var c5=new AbortController();var t5=setTimeout(function(){c5.abort()},15000);
+      var lr=await fetch("https://r.jina.ai/"+urlm[0],{signal:c5.signal});
+      clearTimeout(t5);
+      if(lr.ok){
+        var lt=String(await lr.text()||"").replace(/\s+/g," ").slice(0,3000);
+        if(lt.length>150)out.push("[محتوى الصفحة "+urlm[0]+":\n"+lt+"\n\nمطلوب: لو المستخدم طلب تلخيص أو سؤال عن الصفحة دي، جاوب من المحتوى ده واذكر إن المصدر هو الرابط. لو المحتوى مش واضح قول إن الصفحة مش راضية تفتح دلوقتي.]");
+      }
+    }catch(e){}
+  }
   return out.join("\n\n");
 }
 async function handle(ep,b){
