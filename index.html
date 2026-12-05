@@ -363,6 +363,31 @@ async function liveCtx(p){
       }
     }catch(e){}
   }
+  var wantNews=/اخبار|أخبار|حصل ايه|حصل إيه|اخر الاخبار|آخر الأخبار|جديد/.test(n);
+  if(wantNews){
+    var heads=[];
+    try{
+      var newsSrc=[["اليوم السابع","https://www.youm7.com/"],["مصراوي","https://www.masrawy.com/"]];
+      var nps=newsSrc.map(function(sx){
+        var c4=new AbortController();var t4=setTimeout(function(){c4.abort()},10000);
+        return fetch("https://r.jina.ai/"+sx[1],{signal:c4.signal}).then(function(r){clearTimeout(t4);return r.ok?r.text():""}).then(function(t){
+          var arr=[],seen={},re=/\[([^\]]{22,140})\]\((https?:\/\/[^)\s]+)\)/g,m;
+          while((m=re.exec(String(t||"")))!==null&&arr.length<6){
+            var ti=m[1].replace(/\*\*/g,"").trim();
+            if(ti.indexOf("![")===0||!/[\u0600-\u06FF]/.test(ti)||seen[ti])continue;
+            seen[ti]=1;arr.push({t:ti,u:m[2],src:sx[0]});
+          }
+          return arr;
+        }).catch(function(){return []});
+      });
+      var nres=await Promise.all(nps);
+      nres.forEach(function(a){a.forEach(function(x){heads.push(x)})});
+    }catch(e){}
+    if(heads.length){
+      var hl=heads.slice(0,10).map(function(x,i){return (i+1)+") "+x.t+" — المصدر: "+x.src+" ("+x.u+")"}).join("\n");
+      out.push("[عناوين أخبار النهاردة الحقيقية من مواقع مصرية:\n"+hl+"\n\nمطلوب: اعرض 3 لـ 5 عناوين مصرية منهم، كل عنوان في سطر لوحده، وكل واحد معاه اسم المصدر. ممنوع تقول ما عنديش أخبار طالما العناوين موجودة هنا.]");
+    }
+  }
   return out.join("\n\n");
 }
 async function handle(ep,b){
