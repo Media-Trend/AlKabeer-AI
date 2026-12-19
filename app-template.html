@@ -191,8 +191,8 @@ async function gemCall(o){
   var ms=await gemModels(),last=null;
   var pref="gemini-3.6-flash";
   if(ms.indexOf(pref)>0){ms=ms.filter(function(x){return x!==pref});ms.unshift(pref)}
-  for(var i=0;i<Math.min(ms.length,3);i++){
-    var ac=new AbortController(),tid=setTimeout(function(){try{ac.abort()}catch(e){}},12000),r=null;
+  for(var i=0;i<Math.min(ms.length,2);i++){
+    var ac=new AbortController(),tid=setTimeout(function(){try{ac.abort()}catch(e){}},25000),r=null;
     try{
       r=await gem("/models/"+ms[i]+":generateContent",{method:"POST",headers:{"Content-Type":"application/json"},signal:ac.signal,
         body:JSON.stringify({systemInstruction:{parts:[{text:o.system}]},contents:o.contents,generationConfig:Object.assign({temperature:o.temp==null?0.8:o.temp},o.json?{responseMimeType:"application/json"}:{})})});
